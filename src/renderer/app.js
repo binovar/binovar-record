@@ -1,9 +1,9 @@
 /*
  * Binovar Recorder — interface.
- * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
+ * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.2.0';
+  const APP_VERSION = 'v.1.2.1';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
@@ -334,7 +334,7 @@
   }
   function notice(title, text, btn, fn) {
     const n = el('div', 'notice');
-    n.appendChild(el('b', null, title));
+    if (title) n.appendChild(el('b', null, title));
     if (text) n.appendChild(el('span', null, text));
     if (btn) { const b = el('button', null, btn); b.onclick = fn; n.appendChild(b); }
     return n;
@@ -365,6 +365,9 @@
     $('pNext').classList.toggle('on', tab === 'next');
 
     const n = $('dNotice'); n.replaceChildren();
+    if (m.engine === 'local' && m.localWorkMs && m.durationMs && m.localWorkMs > m.durationMs && (S.engineResolved === 'local')) {
+      n.appendChild(notice('', t('slowNotice', { a: fmt(m.localWorkMs), b: fmt(m.durationMs) }), t('useOpenai'), () => { fillSettings(); show('vSettings'); }));
+    }
     if (m.status === 'error') n.appendChild(notice(t('partsFailed'), '', t('retry'), async () => { const r = await api.retry(m.id); procId = r.id; renderProc(r); show('vProc'); }));
 
     // transcript (with markers)
@@ -544,6 +547,11 @@
     renderModelState();
     $('summaryHelp').style.display = S.hasApiKey ? 'none' : '';
     $('sDetect').classList.toggle('on', S.detectMeetings !== false);
+    const hv = (S.hardware && S.hardware.verdict) || 'ok';
+    $('hwBox').className = 'hw ' + hv;
+    $('hwBox').style.display = eng === 'local' && S.local && S.local.available ? '' : 'none';
+    $('hwText').textContent = t(hv === 'good' ? 'hwGood' : hv === 'weak' ? 'hwWeak' : 'hwOk');
+    $('hwUse').style.display = hv === 'weak' ? '' : 'none';
   }
   const dl = {}; // model key -> progress while downloading
   function renderModelState() {
@@ -564,6 +572,10 @@
   }
   $('sEngine').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ engine: v }); fillSettings(); });
   $('sModel').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ localModel: v }); fillSettings(); });
+  $('hwUse').onclick = async () => {
+    S = await api.settings.set({ engine: 'openai' }); fillSettings();
+    if (!S.hasApiKey) $('sKey').focus();
+  };
   $('modelBtn').onclick = () => downloadModel(S.localModel || 'light');
   api.on('local:progress', ({ key, p }) => { if (p < 1) dl[key] = p; if (view === 'vSettings') renderModelState(); });
   api.on('proc:progress', (x) => {

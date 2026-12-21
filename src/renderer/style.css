@@ -230,3 +230,10 @@ details .fl{margin-top:10px}
 #procTitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 button:focus{outline:none}button:focus-visible{outline:2px solid rgba(201,164,255,.6);outline-offset:2px}
 [dir=rtl] .seg p,[dir=rtl] .sumtxt{text-align:start}
+
+.hw{margin-top:8px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.4;padding:9px 12px;border-radius:12px;background:rgba(126,224,168,.1);color:#bff5d4}
+.hw.ok{background:rgba(255,255,255,.06);color:rgba(255,255,255,.7)}
+.hw.weak{background:rgba(255,211,138,.12);color:#ffe2ad}
+.hw span{flex:1}
+.hw button{flex:none;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.12);font-size:12px;white-space:nowrap}
+.hw button:hover{background:rgba(255,255,255,.2)}

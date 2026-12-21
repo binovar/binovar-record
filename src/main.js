@@ -1,6 +1,6 @@
 /*
  * Binovar Recorder — main process.
- * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
+ * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
  *
  * macOS: lives in the menu bar and opens right under its icon.
  * Windows: opens in the middle of the screen, with an icon in the tray.
@@ -235,6 +235,19 @@ function setupCapture() {
 
 /* ───────────── IPC ───────────── */
 
+/* Is this computer good for local transcription? A first guess from the hardware,
+   then the real speed measured on each local transcription (seconds of work per second of audio). */
+function hardware() {
+  const osm = require('os');
+  const cores = osm.availableParallelism ? osm.availableParallelism() : osm.cpus().length;
+  const ramGB = Math.round(osm.totalmem() / 1024 ** 3);
+  const appleSilicon = IS_MAC && (process.arch === 'arm64' || app.runningUnderARM64Translation);
+  let verdict = appleSilicon || (cores >= 8 && ramGB >= 16) ? 'good' : cores >= 4 && ramGB >= 8 ? 'ok' : 'weak';
+  const rtf = readSettings().localSpeed; // measured
+  if (typeof rtf === 'number') verdict = rtf > 1 ? 'weak' : rtf > 0.45 ? 'ok' : 'good';
+  return { cores, ramGB, appleSilicon, cpu: (osm.cpus()[0] || {}).model || '', rtf: rtf ?? null, verdict };
+}
+
 function publicSettings() {
   const s = readSettings();
   const k = apiKey();
@@ -246,6 +259,7 @@ function publicSettings() {
     hasVpsToken: !!vpsToken(),
     engineResolved: engineOf(s),
     local: local.status(),
+    hardware: hardware(),
     recordingsDirResolved: recordingsDir(),
     systemLang: app.getLocale(),
     platform: process.platform,
@@ -528,7 +542,16 @@ async function processRecording(id) {
           for (let i = next++; i < files.length; i = next++) results[i] = await api.transcribe(key, files[i], { language: lang, model: s.transcribeModel });
         }));
       } else {
+        const t0 = Date.now();
         results = await local.transcribe(files, { language: lang, model: s.localModel, onProgress: (q) => send('proc:progress', { id, kind: 'part', idx: p.idx, p: q }) });
+        const audioSec = chunks.reduce((a, c) => a + (c.buf.length - 44) / 32000, 0);
+        if (audioSec > 20) {
+          const rtf = (Date.now() - t0) / 1000 / audioSec;
+          const cur = readSettings();
+          cur.localSpeed = typeof cur.localSpeed === 'number' ? cur.localSpeed * 0.6 + rtf * 0.4 : rtf;
+          writeSettings(cur);
+          await updateMeta(id, (x) => { x.localWorkMs = (x.localWorkMs || 0) + (Date.now() - t0); });
+        }
       }
       const segments = [];
       const langs = {};

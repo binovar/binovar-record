@@ -1,9 +1,9 @@
 # Binovar Recorder
 
-**Free, open source recorder for meetings, calls and your screen.**
+**Free recorder for meetings, calls and your screen. Free for personal use, source available.**
 Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript. Transcription runs **free on your own computer** (whisper.cpp, offline), or with **your own OpenAI API key**, which also adds a summary and next steps.
 
-Made by **[binovar.ai](https://binovar.ai)** · MIT license · Windows and macOS · English, Português, עברית (RTL)
+Made by **[binovar.ai](https://binovar.ai)** · [PolyForm Noncommercial](LICENSE.md) · Windows and macOS · English, Português, עברית (RTL)
 
 ![Binovar Recorder](docs/screens-en.png)
 
@@ -45,6 +45,7 @@ Under the hood:
 - **OpenAI:** `whisper-1` (with timestamps) and `gpt-4o-mini` for the summary. Both can be changed in **Settings → Advanced**.
 - Everything is saved in `Documents/Binovar Recorder/<recording>/` (audio parts, `screen.webm`, `recording.json`). You can change the folder in Settings.
 - If the app closes during transcription, it continues the next time it opens.
+- **Is my computer fast enough?** Settings shows a verdict from the hardware (Apple Silicon, cores, memory) and then from the real speed of your transcriptions. If local transcription is slower than real time, the app suggests switching to an OpenAI key.
 
 Cost: local transcription is free. With OpenAI you pay them directly. Whisper costs about US$ 0.006 per minute, so a 1‑hour meeting is roughly US$ 0.36 plus a fraction of a cent for the summary.
 
@@ -98,20 +99,26 @@ Pushing a tag like `v1.0.1` builds both installers on GitHub Actions and attache
 
 No account, no telemetry, no Binovar server. With local transcription the audio never leaves your computer. With OpenAI it goes only to OpenAI (with your key) and, if you set it, to your own server.
 
+## License
+
+**Free for personal and other noncommercial use** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use it, study it, change it and share it, keeping the license and the `Required Notice` line.
+
+**Companies and commercial use** (inside a business, or as part of a paid product or service) need a commercial license from Binovar. Talk to us at **[binovar.ai](https://binovar.ai)**.
+
 ## Credits
 
-Built and maintained by **[binovar.ai](https://binovar.ai)**. If you use this code in your project, a link back to binovar.ai is appreciated.
+Built and maintained by **[binovar.ai](https://binovar.ai)**.
 
 ---
 
 ### Português
 
-Gravador gratuito e de código aberto da **[binovar.ai](https://binovar.ai)**. Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
+Gravador da **[binovar.ai](https://binovar.ai)**, grátis para uso pessoal (licença PolyForm Noncommercial; empresas precisam de licença comercial). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
 
 ![Telas em português](docs/screens-pt.png)
 
 ### עברית
 
-מקליט חינמי בקוד פתוח של **[binovar.ai](https://binovar.ai)**. מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
+מקליט של **[binovar.ai](https://binovar.ai)**, חינם לשימוש אישי (רישיון PolyForm Noncommercial; חברות צריכות רישיון מסחרי). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
 
 ![עברית ואנגלית](docs/screens-he-en.png)

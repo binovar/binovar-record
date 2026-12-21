@@ -96,7 +96,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
-            Free, open source recorder by [binovar.ai](https://binovar.ai).
+            Free recorder for personal use by [binovar.ai](https://binovar.ai) (PolyForm Noncommercial; companies need a commercial license).
             Windows: download the `.exe`. macOS 14.2+: download the `.dmg`. See the README for first-run notes.
           files: |
             dist/*.exe
