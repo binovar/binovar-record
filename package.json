@@ -1,0 +1,55 @@
+{
+  "name": "binovar-recorder",
+  "productName": "Binovar Recorder",
+  "version": "1.0.0",
+  "description": "Free, open source recorder for meetings and screen: microphone + computer audio, transcribed with your own OpenAI key. Made by binovar.ai",
+  "main": "src/main.js",
+  "author": "Binovar <hello@binovar.ai> (https://binovar.ai)",
+  "homepage": "https://binovar.ai",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ai.binovar.recorder",
+    "productName": "Binovar Recorder",
+    "copyright": "Binovar · binovar.ai",
+    "files": ["src/**/*", "build/tray*.png", "build/icon.png", "package.json", "LICENSE"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Binovar-Recorder-Setup-${version}.exe"
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "minimumSystemVersion": "14.2",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSMicrophoneUsageDescription": "Binovar Recorder records your microphone.",
+        "NSAudioCaptureUsageDescription": "Binovar Recorder records your computer audio (meetings, calls, videos).",
+        "NSScreenCaptureUsageDescription": "Binovar Recorder records your screen when you choose to."
+      }
+    },
+    "dmg": { "artifactName": "Binovar-Recorder-${version}.dmg" },
+    "publish": null
+  }
+}

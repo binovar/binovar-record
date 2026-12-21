@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: blob:; font-src 'self'">
+<title>Binovar Recorder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="spk" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="scr" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h8M19 15v6l3-2"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+  <symbol id="chk" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+</svg>
+
+<div class="win" id="win">
+  <div class="bar">
+    <div class="brand"><img src="Logo-cube-white.svg" alt="">Recorder <span data-t="tagline"></span></div>
+    <div class="wc">
+      <button id="bGear" title=""><svg class="ic"><use href="#gear"/></svg></button>
+      <button id="bMin"><svg class="ic"><use href="#min"/></svg></button>
+      <button id="bClose"><svg class="ic"><use href="#x"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 1. home / 2. recording (same view, different state) -->
+  <section class="view on" id="vHome">
+    <div class="ringwrap">
+      <div class="glass"></div>
+      <svg class="arc" viewBox="0 0 250 250">
+        <circle cx="125" cy="125" r="112" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+        <circle id="arc" cx="125" cy="125" r="112" fill="none" stroke="url(#g1)" stroke-width="4" stroke-linecap="round" stroke-dasharray="704" stroke-dashoffset="704" transform="rotate(-90 125 125)"/>
+        <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#ff5a7a"/><stop offset="1" stop-color="#c9a4ff"/></linearGradient></defs>
+      </svg>
+      <div class="disc idle" id="disc">
+        <svg class="ic" id="discMic" style="width:54px;height:54px;color:rgba(255,255,255,.85);stroke-width:1.4"><use href="#mic"/></svg>
+        <div class="wave" id="wave" style="display:none"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <div class="bigtime" id="time">00:00</div>
+    <div class="hint" id="hint"></div>
+
+    <div id="idleBox">
+      <div class="chips">
+        <span class="chip" data-src="mic"><svg class="ic"><use href="#mic"/></svg><span data-t="mic"></span></span>
+        <span class="chip" data-src="system"><svg class="ic"><use href="#spk"/></svg><span id="sysLabel" data-t="system"></span></span>
+        <span class="chip" data-src="screen"><svg class="ic"><use href="#scr"/></svg><span data-t="screen"></span></span>
+      </div>
+      <div class="ctrls">
+        <button class="side" id="bAll"><svg class="ic flipx"><use href="#list"/></svg></button>
+        <button class="rec" id="bRec"><i></i></button>
+        <button class="side" id="bGear2"><svg class="ic"><use href="#gear"/></svg></button>
+      </div>
+    </div>
+
+    <div id="recBox" style="display:none">
+      <div class="meters">
+        <div class="meter" id="mMic"><span>🎙 <span data-t="meterMic"></span></span><div class="b"><u></u></div></div>
+        <div class="meter" id="mSys"><span>🔊 <span data-t="meterSys"></span></span><div class="b"><u></u></div></div>
+      </div>
+      <div class="ctrls" style="margin-top:26px">
+        <button class="side" id="bPause"><svg class="ic"><use id="pauseIcon" href="#pause"/></svg></button>
+        <button class="rec stop" id="bStop"><i></i></button>
+        <button class="side" id="bMark"><svg class="ic"><use href="#flag"/></svg></button>
+      </div>
+      <div class="hint" style="margin-top:10px" data-t="ctrlHint"></div>
+    </div>
+
+    <div class="list" id="recentBox" style="margin-top:22px">
+      <div class="lh"><span data-t="recent"></span><button id="bSeeAll" data-t="seeAll"></button></div>
+      <div class="items" id="recent"></div>
+    </div>
+    <div class="credit" style="margin-top:auto"><span data-t="credit"></span> <b>binovar.ai</b></div>
+  </section>
+
+  <!-- all recordings -->
+  <section class="view" id="vAll">
+    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
+    <div class="title"><h2 data-t="all"></h2></div>
+    <div class="list" style="margin-top:12px;flex:1">
+      <div class="items" id="allList" style="flex:1"></div>
+    </div>
+    <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
+  </section>
+
+  <!-- 3. processing -->
+  <section class="view" id="vProc">
+    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
+    <div class="ringwrap" style="margin-top:4px">
+      <div class="glass"></div>
+      <svg class="arc" viewBox="0 0 250 250"><circle cx="125" cy="125" r="112" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+        <circle id="procArc" cx="125" cy="125" r="112" fill="none" stroke="#c9a4ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="704" stroke-dashoffset="704" transform="rotate(-90 125 125)" style="transition:stroke-dashoffset .6s"/></svg>
+      <div class="disc" style="flex-direction:column"><div id="procPct" style="font-size:40px;font-weight:300">0%</div><div style="font-size:12px;opacity:.75" data-t="transcribing"></div></div>
+    </div>
+    <div class="title" style="text-align:center;padding-top:18px"><h2 style="font-size:20px" id="procTitle"></h2><p id="procSub"></p></div>
+    <div class="parts" id="procParts"></div>
+    <div class="steps" id="procSteps"></div>
+    <div id="procNotice"></div>
+    <div class="hint" style="margin-top:auto;padding:0 30px" data-t="canMinimize"></div>
+    <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
+  </section>
+
+  <!-- 4. transcript -->
+  <section class="view" id="vDetail">
+    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><button id="bMenu"><svg class="ic"><use href="#dots"/></svg></button></div>
+    <div class="menu" id="menu">
+      <button data-act="rename" data-t="rename"></button>
+      <button data-act="txt" data-t="exportTxt"></button>
+      <button data-act="srt" data-t="exportSrt"></button>
+      <button data-act="screen" data-t="openScreen"></button>
+      <button data-act="folder" data-t="openFolder"></button>
+      <button data-act="retry" data-t="retry"></button>
+      <button data-act="delete" class="danger" data-t="del"></button>
+    </div>
+    <div class="title"><h2 id="dTitle"></h2><p id="dSub"></p></div>
+    <div id="dNotice"></div>
+    <div class="tabs" id="tabs"><span class="on" data-tab="tx" data-t="tabTranscript"></span><span data-tab="sum" data-t="tabSummary"></span><span data-tab="next" data-t="tabNext"></span></div>
+    <div class="pane on tx" id="pTx"></div>
+    <div class="pane tx" id="pSum"></div>
+    <div class="pane tx" id="pNext"></div>
+    <div class="acts">
+      <button class="btn" id="bCopy"><svg class="ic"><use href="#copy"/></svg><span data-t="copy"></span></button>
+      <button class="btn" id="bExport"><svg class="ic"><use href="#dl"/></svg><span data-t="export"></span></button>
+      <button class="btn pri" id="bUpload"><svg class="ic"><use href="#up"/></svg><span id="uploadLabel" data-t="upload"></span></button>
+    </div>
+    <div class="mini">
+      <span class="prog" id="mProg" style="width:0"></span><div class="scrub" id="scrub"></div>
+      <div class="thumb t3" style="width:44px;height:44px"><svg class="ic"><use href="#spk"/></svg></div>
+      <div class="meta"><b id="mTitle"></b><span id="mTime" style="direction:ltr;unicode-bidi:isolate">00:00 / 00:00</span></div>
+      <button id="bPlay"><svg class="ic"><use id="playIcon" href="#play"/></svg></button>
+    </div>
+    <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
+  </section>
+
+  <!-- 5. settings -->
+  <section class="view" id="vSettings">
+    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
+    <div class="title"><h2 data-t="settings"></h2><p data-t="settingsSub"></p></div>
+    <div class="form">
+      <div class="fl"><label data-t="apiKey"></label>
+        <div class="in"><svg class="ic" style="width:16px;height:16px;opacity:.6;flex:none"><use href="#key"/></svg>
+          <input id="sKey" class="ltr" type="password" spellcheck="false" autocomplete="off"><span class="ok" id="sKeyState"></span></div>
+        <div class="help"><span data-t="keyHelp"></span> <a id="keyWhere" data-t="keyWhere"></a></div></div>
+      <div class="fl"><label data-t="appLang"></label>
+        <div class="seg2" id="sUiLang"><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
+      <div class="fl"><label data-t="speechLang"></label>
+        <div class="seg2" id="sSpeech"><span data-v="auto" data-t="auto"></span><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
+      <div class="tog"><span data-t="summaryToggle"></span><div class="sw" id="sSummary"></div></div>
+      <div class="fl"><label data-t="folder"></label>
+        <div class="row2"><div class="in"><span class="folder" id="sFolder"></span></div><button class="smallbtn" id="sFolderBtn" data-t="change"></button></div></div>
+      <div class="sec" data-t="vpsSec"></div>
+      <div class="fl"><label data-t="vpsUrl"></label><div class="in"><input id="sVpsUrl" class="ltr" spellcheck="false"></div></div>
+      <div class="fl"><label data-t="vpsToken"></label>
+        <div class="row2"><div class="in"><input id="sVpsToken" class="ltr" type="password" spellcheck="false" autocomplete="off"></div><button class="smallbtn" id="sVpsTest" data-t="vpsTest"></button></div>
+        <div class="help"><span data-t="vpsHelp"></span> <a id="repoLink" data-t="sourceCode"></a></div></div>
+      <div class="tog"><span data-t="vpsAuto"></span><div class="sw" id="sVpsAuto"></div></div>
+      <details><summary data-t="advanced"></summary>
+        <div class="fl"><label data-t="modelT"></label><div class="in"><input id="sModelT" class="ltr" spellcheck="false"></div></div>
+        <div class="fl"><label data-t="modelS"></label><div class="in"><input id="sModelS" class="ltr" spellcheck="false"></div></div>
+      </details>
+      <div class="foot"><span><span data-t="version"></span> <span id="sVersion"></span></span><a class="link" id="siteLink">binovar.ai</a></div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<audio id="player" preload="auto"></audio>
+<script src="i18n.js"></script>
+<script src="recorder.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
