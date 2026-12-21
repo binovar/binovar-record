@@ -89,18 +89,37 @@ const metaFile = (id) => path.join(recDir(id), 'recording.json');
 async function readMeta(id) {
   return JSON.parse(await fsp.readFile(metaFile(id), 'utf8'));
 }
-async function writeMeta(meta) {
+// Every change to a recording.json goes through one queue per recording, so two
+// updates (e.g. a part finishing while you press stop) never overwrite each other.
+const locks = new Map();
+function withLock(id, fn) {
+  const prev = locks.get(id) || Promise.resolve();
+  const run = prev.catch(() => {}).then(fn);
+  locks.set(id, run.finally(() => { if (locks.get(id) === run) locks.delete(id); }));
+  return run;
+}
+let tmpSeq = 0;
+async function rawWrite(meta) {
   await fsp.mkdir(recDir(meta.id), { recursive: true });
-  const tmp = metaFile(meta.id) + '.tmp';
+  const tmp = `${metaFile(meta.id)}.${process.pid}.${++tmpSeq}.tmp`;
   await fsp.writeFile(tmp, JSON.stringify(meta, null, 2));
-  await fsp.rename(tmp, metaFile(meta.id));
+  for (let i = 0; ; i++) {
+    try { await fsp.rename(tmp, metaFile(meta.id)); break; } catch (err) {
+      // Windows: antivirus/indexer can hold the file for a moment.
+      if (i >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes(err.code)) { await fsp.rm(tmp, { force: true }).catch(() => {}); throw err; }
+      await new Promise((r) => setTimeout(r, 60 * (i + 1)));
+    }
+  }
   send('recording:changed', meta);
   return meta;
 }
-async function updateMeta(id, fn) {
-  const m = await readMeta(id);
-  const out = (await fn(m)) || m;
-  return writeMeta(out);
+const writeMeta = (meta) => withLock(meta.id, () => rawWrite(meta));
+function updateMeta(id, fn) {
+  return withLock(id, async () => {
+    const m = await readMeta(id);
+    const out = (await fn(m)) || m;
+    return rawWrite(out);
+  });
 }
 
 function send(channel, payload) {
@@ -139,27 +158,35 @@ function createWindow() {
     if (!quitting) { e.preventDefault(); win.hide(); }
   });
   if (IS_MAC) {
-    win.on('blur', () => { if (!keepOpen && !win.webContents.isDevToolsOpened()) win.hide(); });
+    win.on('blur', () => {
+      if (keepOpen || win.webContents.isDevToolsOpened() || Date.now() - shownAt < 800) return;
+      win.hide();
+    });
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   }
-  win.once('ready-to-show', () => { if (!IS_MAC) showWindow(); });
 }
 
 function positionUnderTray() {
   if (!tray || !win) return;
   const b = tray.getBounds();
-  const display = screen.getDisplayNearestPoint({ x: b.x, y: b.y });
+  const display = b.width ? screen.getDisplayNearestPoint({ x: b.x, y: b.y }) : screen.getPrimaryDisplay();
   const wa = display.workArea;
-  let x = Math.round(b.x + b.width / 2 - WIN_W / 2);
+  // If the icon is hidden (e.g. behind the notch), open at the top right.
+  let x = b.width ? Math.round(b.x + b.width / 2 - WIN_W / 2) : wa.x + wa.width - WIN_W - 12;
   x = Math.max(wa.x + 8, Math.min(x, wa.x + wa.width - WIN_W - 8));
   const y = Math.round(wa.y + 6);
   win.setPosition(x, y, false);
 }
 
+let shownAt = 0;
 function showWindow() {
   if (!win) return;
   if (IS_MAC) positionUnderTray(); else if (!win.isVisible()) win.center();
   if (win.isMinimized()) win.restore();
+  shownAt = Date.now();
+  // A menu bar app is not active by itself: bring it forward, or the window
+  // would lose focus (and hide) right after it appears.
+  if (IS_MAC) app.focus({ steal: true });
   win.show();
   win.focus();
 }
@@ -355,7 +382,7 @@ ipcMain.handle('rec:delete', async (e, id, labels = {}) => {
 ipcMain.handle('rec:retry', async (e, id) => {
   await updateMeta(id, (m) => {
     m.parts.forEach((p) => { if (p.status === 'error') { p.status = 'saved'; p.error = null; } });
-    if (m.status === 'error') m.status = 'processing';
+    if (m.status === 'error') { m.status = 'processing'; m.error = null; }
     if (m.summaryError) m.summaryError = null;
   });
   queueTranscription(id);
@@ -440,6 +467,11 @@ function queueTranscription(id) {
       do { job.again = false; await processRecording(id); } while (job.again);
     } catch (err) {
       console.error('process', id, err);
+      // Never leave a recording stuck on "processing": show the error and a "Try again" button.
+      await updateMeta(id, (x) => {
+        if (x.status === 'processing') { x.status = 'error'; x.error = String(err.message || err); x.step = null; }
+        x.parts.forEach((p) => { if (p.status === 'transcribing') { p.status = 'error'; p.error = String(err.message || err); } });
+      }).catch(() => {});
     } finally {
       running.delete(id);
     }
@@ -595,8 +627,11 @@ app.whenReady().then(async () => {
       }
     }
   } catch { /* first run */ }
-  if (IS_MAC && !readSettings().apiKeyEnc) setTimeout(showWindow, 400); // first run: show where it lives
+  // Opening the app shows the window (on Mac it also lives in the menu bar).
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(showWindow, 200));
+  else setTimeout(showWindow, 200);
 });
 
 app.on('before-quit', () => { quitting = true; });
+app.on('activate', () => showWindow()); // Mac: opening the app again from Finder/Launchpad
 app.on('window-all-closed', (e) => e.preventDefault());

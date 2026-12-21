@@ -3,7 +3,7 @@
  * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.1.0';
+  const APP_VERSION = 'v.1.1.1';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
@@ -328,7 +328,7 @@
     const nt = $('procNotice'); nt.replaceChildren();
     if (m.status === 'needs-key') nt.appendChild(notice(t('needKeyTitle'), t('needKeyText'), t('goSettings'), () => { fillSettings(); show('vSettings'); }));
     if (m.status === 'error') {
-      const firstErr = (parts.find((p) => p.error) || {}).error || '';
+      const firstErr = (parts.find((p) => p.error) || {}).error || m.error || '';
       nt.appendChild(notice(t('partsFailed'), firstErr, t('retry'), async () => { const r = await api.retry(m.id); renderProc(r); }));
     }
   }

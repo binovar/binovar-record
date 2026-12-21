@@ -23,6 +23,8 @@ Get the latest installer from **[Releases](../../releases/latest)**:
 The app is not notarized by Apple yet, so macOS says it "could not verify" it. Click **OK** (not Move to Trash), then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Binovar Recorder. This is needed only once.
 Or in Terminal: `xattr -dr com.apple.quarantine "/Applications/Binovar Recorder.app"`
 
+The app lives in the menu bar (cube icon, top right). Opening it again from Applications brings the window back.
+
 On macOS the app lives in the **menu bar** and opens right under its icon. On Windows it opens in the middle of the screen and keeps an icon in the tray.
 
 ## How it works
