@@ -27,9 +27,8 @@ jobs:
       - run: npm ci
       - name: Build
         run: npx electron-builder --publish never
-        env:
-          # No paid certificates: Windows shows "unknown publisher", macOS needs right-click → Open.
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+        # No paid certificates: Windows shows "unknown publisher"; the Mac app is
+        # ad-hoc signed ("identity": "-"), so the first open is right-click → Open.
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.os }}

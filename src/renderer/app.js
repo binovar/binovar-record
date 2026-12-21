@@ -3,7 +3,7 @@
  * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.0.0';
+  const APP_VERSION = 'v.1.0.1';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
