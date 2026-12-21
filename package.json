@@ -1,7 +1,7 @@
 {
   "name": "binovar-recorder",
   "productName": "Binovar Recorder",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Free (personal use) recorder for meetings and screen: microphone + computer audio, transcribed with your own OpenAI key. Made by binovar.ai",
   "main": "src/main.js",
   "author": "Binovar (https://binovar.ai)",

@@ -3,7 +3,7 @@
  * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.2.1';
+  const APP_VERSION = 'v.1.2.2';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
