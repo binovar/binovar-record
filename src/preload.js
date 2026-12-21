@@ -26,7 +26,7 @@ contextBridge.exposeInMainWorld('rec', {
   downloadModel: inv('local:download'),
   convertDone: inv('convert:done'),
   on: (ch, fn) => {
-    if (!['recording:changed', 'nav:open', 'local:progress', 'proc:progress', 'convert:wav'].includes(ch)) return;
+    if (!['recording:changed', 'nav:open', 'local:progress', 'proc:progress', 'convert:wav', 'nav:record', 'nav:stop'].includes(ch)) return;
     ipcRenderer.on(ch, (e, payload) => fn(payload));
   },
 });

@@ -35,6 +35,8 @@ On macOS the app lives in the **menu bar** and opens right under its icon. On Wi
 3. Press the red button. Press stop when you are done.
 4. The transcript appears with timestamps, plus a **summary** and **next steps**. Click any line to hear that moment. Copy it, download TXT/SRT, or send it to your own server.
 
+**Meeting detection:** when Zoom, Teams, Meet (in the browser), WhatsApp, FaceTime or another app starts using the microphone, a notification asks "Meeting detected · Zoom. Click to record." When that app stops using the microphone, another one offers to stop. Nothing is recorded until you click, and you can turn it off in Settings. On Windows it reads the system's microphone usage list; on macOS a tiny helper ([`native/mic-watch.swift`](native/mic-watch.swift)) asks Core Audio which processes are using audio input.
+
 Under the hood:
 
 - Audio is mixed and recorded in **3‑minute parts** (Opus, 32 kbps ≈ 0.7 MB each). Each part is sent to OpenAI as soon as it is saved, so the transcript is almost ready when you stop, and no file ever comes near OpenAI's 25 MB limit.

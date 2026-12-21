@@ -15,6 +15,7 @@ const fsp = fs.promises;
 const api = require('./openai');
 const uploader = require('./upload');
 const local = require('./local');
+const meetings = require('./meetings');
 
 const IS_MAC = process.platform === 'darwin';
 const WIN_W = 380;
@@ -40,6 +41,7 @@ const DEFAULT_SETTINGS = {
   sources: { mic: true, system: true, screen: false },
   vpsUrl: '',
   vpsAutoUpload: false,
+  detectMeetings: true,    // offer to record when Zoom/Teams/Meet… start using the microphone
   engine: null,            // 'local' | 'openai' — null = OpenAI if there is a key, else local
   localModel: 'light',     // 'light' | 'best'
   transcribeModel: 'whisper-1',
@@ -255,7 +257,7 @@ ipcMain.handle('settings:get', () => publicSettings());
 ipcMain.handle('settings:set', (e, patch) => {
   const s = readSettings();
   const next = { ...s };
-  for (const k of ['uiLang', 'speechLang', 'summary', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'summaryModel', 'engine', 'localModel']) {
+  for (const k of ['uiLang', 'speechLang', 'summary', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'summaryModel', 'engine', 'localModel', 'detectMeetings']) {
     if (k in patch) next[k] = patch[k];
   }
   if ('apiKey' in patch) next.apiKeyEnc = encrypt(String(patch.apiKey || '').trim());
@@ -450,7 +452,10 @@ ipcMain.handle('open:external', (e, url) => {
   if (/^https:\/\//.test(url)) shell.openExternal(url);
 });
 
+let isRecording = false;
 function setRecordingState(rec) {
+  isRecording = rec;
+  if (!rec) meetingApp = null;
   if (tray) tray.setImage(trayImage(rec));
   if (!rec && tray && IS_MAC) tray.setTitle('');
 }
@@ -614,10 +619,43 @@ async function runUpload(id) {
 }
 
 const NOTIFY = {
-  pt: { done: 'Transcrição pronta', error: 'Algumas partes não foram transcritas' },
-  en: { done: 'Transcript ready', error: 'Some parts could not be transcribed' },
-  he: { done: 'התמלול מוכן', error: 'חלק מהקטעים לא תומללו' },
+  pt: { done: 'Transcrição pronta', error: 'Algumas partes não foram transcritas',
+    meetingTitle: 'Reunião detectada · {app}', meetingBody: 'Clique para gravar e transcrever.',
+    endedTitle: '{app} parou de usar o microfone', endedBody: 'Clique para parar a gravação.' },
+  en: { done: 'Transcript ready', error: 'Some parts could not be transcribed',
+    meetingTitle: 'Meeting detected · {app}', meetingBody: 'Click to record and transcribe.',
+    endedTitle: '{app} stopped using the microphone', endedBody: 'Click to stop recording.' },
+  he: { done: 'התמלול מוכן', error: 'חלק מהקטעים לא תומללו',
+    meetingTitle: 'זוהתה פגישה · {app}', meetingBody: 'לחצו כדי להקליט ולתמלל.',
+    endedTitle: '{app} הפסיק להשתמש במיקרופון', endedBody: 'לחצו כדי לעצור את ההקלטה.' },
 };
+const liveNotes = new Set(); // keep a reference so clicks still arrive
+
+/* ───────────── meeting detection ───────────── */
+let meetingApp = null;          // app that triggered the current recording
+const lastOffer = new Map();    // app -> time of the last offer (no spam)
+function onMicChange({ started, stopped }) {
+  if (!readSettings().detectMeetings || !Notification.isSupported()) return;
+  const t = NOTIFY[uiLangFor(readSettings())] || NOTIFY.en;
+  if (!isRecording && started.length) {
+    const appName = started[0];
+    if (Date.now() - (lastOffer.get(appName) || 0) < 10 * 60 * 1000) return;
+    lastOffer.set(appName, Date.now());
+    const n = new Notification({ title: t.meetingTitle.replace('{app}', appName), body: t.meetingBody, silent: false });
+    liveNotes.add(n);
+    n.on('click', () => { liveNotes.delete(n); meetingApp = appName; showWindow(); send('nav:record', { app: appName }); });
+    n.on('close', () => liveNotes.delete(n));
+    n.show();
+  }
+  if (isRecording && meetingApp && stopped.includes(meetingApp)) {
+    const appName = meetingApp;
+    const n = new Notification({ title: t.endedTitle.replace('{app}', appName), body: t.endedBody, silent: false });
+    liveNotes.add(n);
+    n.on('click', () => { liveNotes.delete(n); showWindow(); send('nav:stop'); });
+    n.on('close', () => liveNotes.delete(n));
+    n.show();
+  }
+}
 async function notify(id, kind) {
   if (!Notification.isSupported()) return;
   const m = await readMeta(id).catch(() => null);
@@ -635,6 +673,7 @@ app.whenReady().then(async () => {
   setupCapture();
   createWindow();
   createTray();
+  try { meetings.start(onMicChange); } catch (err) { console.error('meetings', err); }
   // Resume anything left half-done (e.g. app closed while transcribing).
   try {
     const dir = recordingsDir();

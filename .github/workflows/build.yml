@@ -60,6 +60,14 @@ jobs:
           mkdir -p bin/mac
           lipo -create wbuild-arm64/bin/whisper-cli wbuild-x86_64/bin/whisper-cli -output bin/mac/whisper-cli
           lipo -info bin/mac/whisper-cli
+      - name: Build mic-watch (macOS meeting detection)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p bin/mac
+          swiftc -O native/mic-watch.swift -target arm64-apple-macos14.2 -o /tmp/mw-arm64
+          swiftc -O native/mic-watch.swift -target x86_64-apple-macos14.2 -o /tmp/mw-x86_64
+          lipo -create /tmp/mw-arm64 /tmp/mw-x86_64 -output bin/mac/mic-watch
+          ( bin/mac/mic-watch & sleep 3; kill $! ) || true
       - name: Check whisper-cli runs
         shell: bash
         run: |

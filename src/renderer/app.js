@@ -3,7 +3,7 @@
  * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.1.3';
+  const APP_VERSION = 'v.1.2.0';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
@@ -543,6 +543,7 @@
     seg2('sModel', S.localModel || 'light');
     renderModelState();
     $('summaryHelp').style.display = S.hasApiKey ? 'none' : '';
+    $('sDetect').classList.toggle('on', S.detectMeetings !== false);
   }
   const dl = {}; // model key -> progress while downloading
   function renderModelState() {
@@ -634,6 +635,7 @@
   $('sUiLang').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ uiLang: v }); applyLang(); fillSettings(); });
   $('sSpeech').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ speechLang: v }); seg2('sSpeech', v); });
   $('sSummary').onclick = async () => { S = await api.settings.set({ summary: !S.summary }); fillSettings(); };
+  $('sDetect').onclick = async () => { S = await api.settings.set({ detectMeetings: S.detectMeetings === false }); fillSettings(); };
   $('sVpsAuto').onclick = async () => { S = await api.settings.set({ vpsAutoUpload: !S.vpsAutoUpload }); fillSettings(); };
   $('sFolderBtn').onclick = async () => { S = await api.settings.pickDir(); fillSettings(); refreshList(); };
   $('sVpsUrl').addEventListener('change', async () => { S = await api.settings.set({ vpsUrl: $('sVpsUrl').value.trim() }); });
@@ -669,6 +671,15 @@
     }
   });
   api.on('nav:open', async (id) => { const m = await api.get(id); if (m) openRecording(m); });
+  // From the "Meeting detected" notification: record mic + computer audio.
+  api.on('nav:record', async () => {
+    if (recorder && recorder.state !== 'idle') return;
+    show('vHome');
+    S = await api.settings.set({ sources: { ...(S.sources || {}), mic: true, system: true } });
+    renderChips();
+    startRecording();
+  });
+  api.on('nav:stop', () => { if (recorder && recorder.state !== 'idle') { show('vHome'); stopRecording(); } });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && view !== 'vHome' && !e.target.isContentEditable) show('vHome');
