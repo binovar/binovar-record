@@ -152,6 +152,12 @@
     <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
     <div class="title"><h2 data-t="settings"></h2><p data-t="settingsSub"></p></div>
     <div class="form">
+      <div class="fl"><label data-t="engine"></label>
+        <div class="seg2" id="sEngine"><span data-v="local" data-t="engineLocal"></span><span data-v="openai" data-t="engineOpenai"></span></div>
+        <div class="help" id="engineHelp"></div></div>
+      <div class="fl" id="localBox"><label data-t="localModel"></label>
+        <div class="seg2" id="sModel"><span data-v="light" data-t="modelLight"></span><span data-v="best" data-t="modelBest"></span></div>
+        <div class="row2" style="margin-top:8px"><span class="help" id="modelState" style="margin:0;flex:1"></span><button class="smallbtn" id="modelBtn" style="height:32px" data-t="modelDownload"></button></div></div>
       <div class="fl"><label data-t="apiKey"></label>
         <div class="in"><svg class="ic" style="width:16px;height:16px;opacity:.6;flex:none"><use href="#key"/></svg>
           <input id="sKey" class="ltr" type="password" spellcheck="false" autocomplete="off"><span class="ok" id="sKeyState"></span></div>
@@ -160,7 +166,8 @@
         <div class="seg2" id="sUiLang"><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
       <div class="fl"><label data-t="speechLang"></label>
         <div class="seg2" id="sSpeech"><span data-v="auto" data-t="auto"></span><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
-      <div class="tog"><span data-t="summaryToggle"></span><div class="sw" id="sSummary"></div></div>
+      <div><div class="tog"><span data-t="summaryToggle"></span><div class="sw" id="sSummary"></div></div>
+        <div class="help" id="summaryHelp" data-t="summaryNeedsKey"></div></div>
       <div class="fl"><label data-t="folder"></label>
         <div class="row2"><div class="in"><span class="folder" id="sFolder"></span></div><button class="smallbtn" id="sFolderBtn" data-t="change"></button></div></div>
       <div class="sec" data-t="vpsSec"></div>

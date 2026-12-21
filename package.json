@@ -1,7 +1,7 @@
 {
   "name": "binovar-recorder",
   "productName": "Binovar Recorder",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Free, open source recorder for meetings and screen: microphone + computer audio, transcribed with your own OpenAI key. Made by binovar.ai",
   "main": "src/main.js",
   "author": "Binovar <hello@binovar.ai> (https://binovar.ai)",
@@ -21,11 +21,36 @@
     "appId": "ai.binovar.recorder",
     "productName": "Binovar Recorder",
     "copyright": "Binovar · binovar.ai",
-    "files": ["src/**/*", "build/tray*.png", "build/icon.png", "package.json", "LICENSE"],
-    "directories": { "output": "dist", "buildResources": "build" },
+    "files": [
+      "src/**/*",
+      "build/tray*.png",
+      "build/icon.png",
+      "package.json",
+      "LICENSE"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "icon": "build/icon.png"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "bin/win",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -35,7 +60,14 @@
       "artifactName": "Binovar-Recorder-Setup-${version}.exe"
     },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
       "minimumSystemVersion": "14.2",
@@ -48,9 +80,23 @@
         "NSMicrophoneUsageDescription": "Binovar Recorder records your microphone.",
         "NSAudioCaptureUsageDescription": "Binovar Recorder records your computer audio (meetings, calls, videos).",
         "NSScreenCaptureUsageDescription": "Binovar Recorder records your screen when you choose to."
-      }
+      },
+      "extraResources": [
+        {
+          "from": "bin/mac",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ],
+      "binaries": [
+        "Contents/Resources/bin/whisper-cli"
+      ]
     },
-    "dmg": { "artifactName": "Binovar-Recorder-${version}.dmg" },
+    "dmg": {
+      "artifactName": "Binovar-Recorder-${version}.dmg"
+    },
     "publish": null
   }
 }

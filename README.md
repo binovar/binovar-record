@@ -1,7 +1,7 @@
 # Binovar Recorder
 
 **Free, open source recorder for meetings, calls and your screen.**
-Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript with a summary and next steps, using **your own OpenAI API key**.
+Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript. Transcription runs **free on your own computer** (whisper.cpp, offline), or with **your own OpenAI API key**, which also adds a summary and next steps.
 
 Made by **[binovar.ai](https://binovar.ai)** · MIT license · Windows and macOS · English, Português, עברית (RTL)
 
@@ -16,13 +16,19 @@ Get the latest installer from **[Releases](../../releases/latest)**:
 | System | File | Notes |
 |---|---|---|
 | Windows 10/11 | `Binovar-Recorder-Setup-x.y.z.exe` | Windows may say "unknown publisher": click **More info → Run anyway**. |
-| macOS 14.2+ (Apple Silicon and Intel) | `Binovar-Recorder-x.y.z.dmg` | First open: right-click the app → **Open**. Allow **Microphone** and **Screen & System Audio Recording** when asked. |
+| macOS 14.2+ (Apple Silicon and Intel) | `Binovar-Recorder-x.y.z.dmg` | See "First open on Mac" below. Allow **Microphone** and **Screen & System Audio Recording** when asked. |
+
+### First open on Mac
+
+The app is not notarized by Apple yet, so macOS says it "could not verify" it. Click **OK** (not Move to Trash), then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Binovar Recorder. This is needed only once.
+Or in Terminal: `xattr -dr com.apple.quarantine "/Applications/Binovar Recorder.app"`
 
 On macOS the app lives in the **menu bar** and opens right under its icon. On Windows it opens in the middle of the screen and keeps an icon in the tray.
 
 ## How it works
 
-1. Paste your OpenAI API key once ([get one here](https://platform.openai.com/api-keys)). It is stored only on your computer, encrypted by the system keychain.
+1. Nothing to set up: transcription runs on your computer. The model (190 MB light, or 570 MB best) downloads once, on the first recording.
+   Optional: paste your OpenAI API key ([get one here](https://platform.openai.com/api-keys)) for faster cloud transcription plus summary and next steps. It is stored only on your computer, encrypted by the system keychain.
 2. Choose what to record: **Microphone**, **Computer audio**, **Screen**.
 3. Press the red button. Press stop when you are done.
 4. The transcript appears with timestamps, plus a **summary** and **next steps**. Click any line to hear that moment. Copy it, download TXT/SRT, or send it to your own server.
@@ -30,11 +36,12 @@ On macOS the app lives in the **menu bar** and opens right under its icon. On Wi
 Under the hood:
 
 - Audio is mixed and recorded in **3‑minute parts** (Opus, 32 kbps ≈ 0.7 MB each). Each part is sent to OpenAI as soon as it is saved, so the transcript is almost ready when you stop, and no file ever comes near OpenAI's 25 MB limit.
-- Transcription uses `whisper-1` (with timestamps). Summary uses `gpt-4o-mini`. Both can be changed in **Settings → Advanced**.
+- **Local (default without a key):** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) ships inside the app. Models: `ggml-small-q5_1` (light) or `ggml-large-v3-turbo-q5_0` (best), stored in the app's data folder. Uses Metal on Apple Silicon. A Mac M1 or newer transcribes much faster than real time; an older PC without a GPU may take 10–30 minutes for a 1-hour meeting.
+- **OpenAI:** `whisper-1` (with timestamps) and `gpt-4o-mini` for the summary. Both can be changed in **Settings → Advanced**.
 - Everything is saved in `Documents/Binovar Recorder/<recording>/` (audio parts, `screen.webm`, `recording.json`). You can change the folder in Settings.
 - If the app closes during transcription, it continues the next time it opens.
 
-Cost: you pay OpenAI directly. Whisper costs about US$ 0.006 per minute, so a 1‑hour meeting is roughly US$ 0.36 plus a fraction of a cent for the summary.
+Cost: local transcription is free. With OpenAI you pay them directly. Whisper costs about US$ 0.006 per minute, so a 1‑hour meeting is roughly US$ 0.36 plus a fraction of a cent for the summary.
 
 ## Send recordings to your own server (optional)
 
@@ -63,6 +70,7 @@ The pieces are small and independent:
 | File | What it does |
 |---|---|
 | [`src/renderer/recorder.js`](src/renderer/recorder.js) | Browser capture engine: mic + system audio mixed with Web Audio, 3‑minute parts, optional screen video, levels for meters. Works in any Chromium page (`getDisplayMedia` for the system audio). |
+| [`src/local.js`](src/local.js) | Local transcription: runs whisper.cpp's `whisper-cli`, downloads the model once, reads its JSON output. |
 | [`src/openai.js`](src/openai.js) | Transcription (with timestamps) and summary with plain `fetch`. Set `OPENAI_BASE_URL` to use any OpenAI‑compatible API. |
 | [`src/upload.js`](src/upload.js) | Upload to your server. |
 | [`src/main.js`](src/main.js) | Electron shell: menu bar/tray window, system audio loopback, storage, queue. |
@@ -73,6 +81,7 @@ The pieces are small and independent:
 git clone https://github.com/binovar/binovar-record
 cd binovar-record
 npm install
+# local transcription in dev: build whisper.cpp and put whisper-cli in bin/mac, bin/win or bin/linux
 npm start            # run
 npm run dist:win     # Windows installer (on Windows)
 npm run dist:mac     # macOS dmg (on a Mac)
@@ -82,7 +91,7 @@ Pushing a tag like `v1.0.1` builds both installers on GitHub Actions and attache
 
 ## Privacy
 
-No account, no telemetry, no Binovar server. Audio goes only from your computer to OpenAI (with your key) and, if you set it, to your own server.
+No account, no telemetry, no Binovar server. With local transcription the audio never leaves your computer. With OpenAI it goes only to OpenAI (with your key) and, if you set it, to your own server.
 
 ## Credits
 
@@ -92,12 +101,12 @@ Built and maintained by **[binovar.ai](https://binovar.ai)**. If you use this co
 
 ### Português
 
-Gravador gratuito e de código aberto da **[binovar.ai](https://binovar.ai)**. Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição, o resumo e os próximos passos com a **sua** chave da OpenAI. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
+Gravador gratuito e de código aberto da **[binovar.ai](https://binovar.ai)**. Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
 
 ![Telas em português](docs/screens-pt.png)
 
 ### עברית
 
-מקליט חינמי בקוד פתוח של **[binovar.ai](https://binovar.ai)**. מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול, סיכום וצעדים הבאים עם מפתח OpenAI שלכם. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
+מקליט חינמי בקוד פתוח של **[binovar.ai](https://binovar.ai)**. מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
 
 ![עברית ואנגלית](docs/screens-he-en.png)

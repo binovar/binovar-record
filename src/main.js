@@ -14,6 +14,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const api = require('./openai');
 const uploader = require('./upload');
+const local = require('./local');
 
 const IS_MAC = process.platform === 'darwin';
 const WIN_W = 380;
@@ -39,6 +40,8 @@ const DEFAULT_SETTINGS = {
   sources: { mic: true, system: true, screen: false },
   vpsUrl: '',
   vpsAutoUpload: false,
+  engine: null,            // 'local' | 'openai' — null = OpenAI if there is a key, else local
+  localModel: 'light',     // 'light' | 'best'
   transcribeModel: 'whisper-1',
   summaryModel: 'gpt-4o-mini',
   recordingsDir: null,     // null = Documents/Binovar Recorder
@@ -69,6 +72,10 @@ function decrypt(v) {
 }
 const apiKey = () => decrypt(readSettings().apiKeyEnc);
 const vpsToken = () => decrypt(readSettings().vpsTokenEnc);
+function engineOf(s) {
+  if (s.engine === 'local' || s.engine === 'openai') return s.engine;
+  return decrypt(s.apiKeyEnc) ? 'openai' : 'local';
+}
 
 function recordingsDir() {
   const s = readSettings();
@@ -208,6 +215,8 @@ function publicSettings() {
     hasApiKey: !!k,
     apiKeyHint: k ? k.slice(0, 7) + '••••••••' + k.slice(-4) : '',
     hasVpsToken: !!vpsToken(),
+    engineResolved: engineOf(s),
+    local: local.status(),
     recordingsDirResolved: recordingsDir(),
     systemLang: app.getLocale(),
     platform: process.platform,
@@ -219,7 +228,7 @@ ipcMain.handle('settings:get', () => publicSettings());
 ipcMain.handle('settings:set', (e, patch) => {
   const s = readSettings();
   const next = { ...s };
-  for (const k of ['uiLang', 'speechLang', 'summary', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'summaryModel']) {
+  for (const k of ['uiLang', 'speechLang', 'summary', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'summaryModel', 'engine', 'localModel']) {
     if (k in patch) next[k] = patch[k];
   }
   if ('apiKey' in patch) next.apiKeyEnc = encrypt(String(patch.apiKey || '').trim());
@@ -376,6 +385,36 @@ ipcMain.handle('clipboard:write', (e, text) => { clipboard.writeText(String(text
 ipcMain.handle('rec:upload', async (e, id) => runUpload(id));
 ipcMain.handle('vps:test', async (e, url, token) => uploader.test(url || readSettings().vpsUrl, token || vpsToken()));
 
+ipcMain.handle('local:download', async (e, key) => {
+  try {
+    await local.ensureModel(key, (p) => send('local:progress', { key, p }));
+    return { ok: true, settings: publicSettings() };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
+});
+
+/* The page converts audio to 16 kHz mono WAV for whisper.cpp (Web Audio decodes webm/opus). */
+const conversions = new Map();
+let convSeq = 0;
+function convertToWav(file) {
+  return new Promise((resolve, reject) => {
+    const id = ++convSeq;
+    const timer = setTimeout(() => { conversions.delete(id); reject(new Error('Audio conversion timed out')); }, 120000);
+    conversions.set(id, { resolve, reject, timer });
+    fs.promises.readFile(file).then((buf) => {
+      if (!win || win.isDestroyed()) throw new Error('Window closed');
+      win.webContents.send('convert:wav', { id, bytes: buf });
+    }).catch((err) => { clearTimeout(timer); conversions.delete(id); reject(err); });
+  });
+}
+ipcMain.handle('convert:done', (e, id, bytes, error) => {
+  const c = conversions.get(id);
+  if (!c) return;
+  conversions.delete(id); clearTimeout(c.timer);
+  if (error || !bytes) c.reject(new Error(error || 'Conversion failed')); else c.resolve(Buffer.from(bytes));
+});
+
 ipcMain.handle('win:minimize', () => { if (IS_MAC) win.hide(); else win.minimize(); });
 ipcMain.handle('win:close', () => win.hide());
 ipcMain.handle('win:keepOpen', (e, v) => { keepOpen = !!v; });
@@ -409,22 +448,47 @@ function queueTranscription(id) {
 
 async function processRecording(id) {
   const key = apiKey();
+  const s = readSettings();
+  const engine = engineOf(s);
   let m = await readMeta(id);
-  if (!key) {
+  if (engine === 'openai' && !key) {
     if (m.status === 'processing') await updateMeta(id, (x) => { x.status = 'needs-key'; });
     return;
   }
+  if (engine === 'local' && m.parts.some((p) => p.status === 'saved')) {
+    if (!local.binaryPath()) {
+      await updateMeta(id, (x) => { x.parts.forEach((p) => { if (p.status === 'saved') { p.status = 'error'; p.error = 'Local transcription is not available in this build'; } }); });
+    } else if (!local.hasModel(s.localModel)) {
+      await updateMeta(id, (x) => { x.step = 'model'; });
+      try {
+        await local.ensureModel(s.localModel, (p) => send('proc:progress', { id, kind: 'model', p }));
+      } catch (err) {
+        await updateMeta(id, (x) => { x.step = null; x.parts.forEach((p) => { if (p.status === 'saved') { p.status = 'error'; p.error = String(err.message || err); } }); });
+      }
+      await updateMeta(id, (x) => { if (x.step === 'model') x.step = null; });
+    }
+  }
   // 1) transcribe each part, in order, 2 at a time
   const todo = m.parts.filter((p) => p.status === 'saved');
+  m = await readMeta(id);
+  todo.splice(0, todo.length, ...m.parts.filter((p) => p.status === 'saved'));
   const lang = m.speechLang && m.speechLang !== 'auto' ? m.speechLang : null;
-  const s = readSettings();
+  const runOne = async (p) => {
+    const file = path.join(recDir(id), p.file);
+    if (engine === 'openai') return api.transcribe(key, file, { language: lang, model: s.transcribeModel });
+    const wav = path.join(require('os').tmpdir(), `binovar-${id}-${p.idx}.wav`);
+    await fsp.writeFile(wav, await convertToWav(file));
+    try {
+      return await local.transcribe(wav, { language: lang, model: s.localModel, onProgress: (q) => send('proc:progress', { id, kind: 'part', idx: p.idx, p: q }) });
+    } finally { fsp.rm(wav, { force: true }).catch(() => {}); }
+  };
   const worker = async () => {
     for (;;) {
       const p = todo.shift();
       if (!p) return;
       await updateMeta(id, (x) => { const q = x.parts.find((y) => y.idx === p.idx); if (q) q.status = 'transcribing'; });
       try {
-        const r = await api.transcribe(key, path.join(recDir(id), p.file), { language: lang, model: s.transcribeModel });
+        const r = await runOne(p);
         await updateMeta(id, (x) => {
           const q = x.parts.find((y) => y.idx === p.idx);
           if (!q) return;
@@ -432,6 +496,7 @@ async function processRecording(id) {
           q.text = r.text;
           q.segments = (r.segments || []).map((sg) => ({ start: sg.start * 1000 + p.startMs, end: sg.end * 1000 + p.startMs, text: sg.text.trim() }));
           if (!x.language && r.language) x.language = r.language;
+          x.engine = engine;
           x.segments = x.parts.filter((y) => y.status === 'done').flatMap((y) => y.segments || []).sort((a, b) => a.start - b.start);
         });
       } catch (err) {
@@ -439,7 +504,7 @@ async function processRecording(id) {
       }
     }
   };
-  await Promise.all([worker(), worker()]);
+  await Promise.all(engine === 'local' ? [worker()] : [worker(), worker()]); // local: one at a time (CPU)
 
   m = await readMeta(id);
   if (m.status !== 'processing') return; // still recording: more parts will come
@@ -451,7 +516,7 @@ async function processRecording(id) {
   }
 
   // 2) title + summary + next steps
-  if (s.summary && m.segments.length && !m.summary) {
+  if (s.summary && key && m.segments.length && !m.summary) {
     await updateMeta(id, (x) => { x.step = 'summary'; });
     try {
       const fullText = m.segments.map((sg) => sg.text).join(' ');

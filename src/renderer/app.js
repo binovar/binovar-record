@@ -3,7 +3,7 @@
  * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.0.1';
+  const APP_VERSION = 'v.1.1.0';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
@@ -288,12 +288,15 @@
   };
 
   /* ───────── processing ───────── */
+  const live = {}; // id -> { kind: 'model'|'part', idx, p }
   function renderProc(m) {
     if (!m) return;
     const parts = m.parts || [];
     const done = parts.filter((p) => p.status === 'done').length;
     const total = Math.max(parts.length, 1);
-    let pct = Math.round((done / total) * (m.step === 'summary' ? 100 : 92));
+    const lp = live[m.id];
+    const partial = lp && lp.kind === 'part' && parts.some((p) => p.idx === lp.idx && p.status === 'transcribing') ? lp.p : 0;
+    let pct = Math.round(((done + partial) / total) * (m.step === 'summary' ? 100 : 92));
     if (m.status === 'done') pct = 100;
     $('procPct').textContent = pct + '%';
     $('procArc').style.strokeDashoffset = ARC - ARC * (pct / 100);
@@ -313,11 +316,13 @@
       steps.appendChild(s);
     };
     step('ok', t('stepSaved'));
+    const isLocal = (m.engine || S.engineResolved) === 'local';
+    if (m.step === 'model') step('now', t('stepModel', { p: Math.round(((lp && lp.kind === 'model') ? lp.p : 0) * 100) }));
     const failed = parts.some((p) => p.status === 'error');
     const allDone = done === parts.length && parts.length > 0;
     const cur = parts.find((p) => p.status === 'transcribing');
-    step(failed ? 'err' : allDone ? 'ok' : 'now', failed ? t('partsFailed') : allDone ? t('stepTranscribeDone') : t('stepTranscribe', { a: cur ? cur.idx + 1 : Math.min(done + 1, total), b: parts.length || 1 }));
-    if (S.summary) step(m.summary ? 'ok' : m.step === 'summary' ? 'now' : '', t('stepSummary'));
+    step(failed ? 'err' : allDone ? 'ok' : 'now', failed ? t('partsFailed') : allDone ? t('stepTranscribeDone') : t(isLocal ? 'stepLocal' : 'stepTranscribe', { a: cur ? cur.idx + 1 : Math.min(done + 1, total), b: parts.length || 1 }) + (isLocal && partial ? ' · ' + Math.round(partial * 100) + '%' : ''));
+    if (S.summary && S.hasApiKey) step(m.summary ? 'ok' : m.step === 'summary' ? 'now' : '', t('stepSummary'));
     if (S.vpsUrl) step(m.upload && m.upload.status === 'done' ? 'ok' : m.upload && m.upload.status === 'uploading' ? 'now' : '', t('stepUpload'));
 
     const nt = $('procNotice'); nt.replaceChildren();
@@ -382,11 +387,11 @@
 
     const sum = $('pSum'); sum.replaceChildren();
     if (m.summary) { const d = el('div', 'sumtxt', m.summary); d.dir = 'auto'; sum.appendChild(d); }
-    else sum.appendChild(el('div', 'muted', m.summaryError || (S.summary ? t('processing') + '…' : t('noSummary'))));
+    else sum.appendChild(el('div', 'muted', m.summaryError || (!S.hasApiKey ? t('summaryNeedsKey') : S.summary ? (m.status === 'done' ? t('noSummary') : t('processing') + '…') : t('noSummary'))));
 
     const nx = $('pNext'); nx.replaceChildren();
     if (m.nextSteps && m.nextSteps.length) { const ul = el('ul', 'next'); m.nextSteps.forEach((x) => { const li = el('li', null, x); li.dir = 'auto'; ul.appendChild(li); }); nx.appendChild(ul); }
-    else nx.appendChild(el('div', 'muted', m.summary ? t('noNext') : (S.summary ? '' : t('noSummary'))));
+    else nx.appendChild(el('div', 'muted', m.summary ? t('noNext') : (!S.hasApiKey ? t('summaryNeedsKey') : S.summary ? '' : t('noSummary'))));
 
     updateUploadBtn(m);
     $('menu').querySelector('[data-act=screen]').style.display = m.screenFile ? '' : 'none';
@@ -526,7 +531,61 @@
     $('sModelT').value = S.transcribeModel || 'whisper-1';
     $('sModelS').value = S.summaryModel || 'gpt-4o-mini';
     $('sVersion').textContent = APP_VERSION;
+    const eng = S.engineResolved || 'local';
+    seg2('sEngine', eng);
+    $('engineHelp').textContent = eng === 'local' ? (S.local && S.local.available ? t('localHelp') : t('localUnavailable')) : t('openaiHelp');
+    $('localBox').style.display = eng === 'local' ? '' : 'none';
+    seg2('sModel', S.localModel || 'light');
+    renderModelState();
+    $('summaryHelp').style.display = S.hasApiKey ? 'none' : '';
   }
+  const dl = {}; // model key -> progress while downloading
+  function renderModelState() {
+    const key = S.localModel || 'light';
+    const ready = S.local && S.local.models && S.local.models[key] && S.local.models[key].ready;
+    const st = $('modelState'), b = $('modelBtn');
+    if (dl[key] != null) { st.textContent = t('modelDownloading', { p: Math.round(dl[key] * 100) }); b.style.display = 'none'; }
+    else if (ready) { st.textContent = '✓ ' + t('modelReady'); b.style.display = 'none'; }
+    else { st.textContent = t('modelMissing'); b.style.display = S.local && S.local.available ? '' : 'none'; }
+  }
+  async function downloadModel(key) {
+    if (dl[key] != null) return;
+    dl[key] = 0; renderModelState();
+    const r = await api.downloadModel(key);
+    delete dl[key];
+    if (r.ok) S = r.settings; else toast(r.error, { err: true, ms: 6000 });
+    renderModelState();
+  }
+  $('sEngine').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ engine: v }); fillSettings(); });
+  $('sModel').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ localModel: v }); fillSettings(); });
+  $('modelBtn').onclick = () => downloadModel(S.localModel || 'light');
+  api.on('local:progress', ({ key, p }) => { if (p < 1) dl[key] = p; if (view === 'vSettings') renderModelState(); });
+  api.on('proc:progress', (x) => {
+    live[x.id] = x;
+    if (view === 'vProc' && procId === x.id) { const m = history.find((h) => h.id === x.id); if (m) renderProc(m); }
+  });
+
+  /* whisper.cpp reads WAV: decode the part (webm/opus) and resample to 16 kHz mono. */
+  api.on('convert:wav', async ({ id, bytes }) => {
+    try {
+      const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      const decoded = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(ab);
+      const len = Math.max(1, Math.ceil(decoded.duration * 16000));
+      const off = new OfflineAudioContext(1, len, 16000);
+      const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+      const out = (await off.startRendering()).getChannelData(0);
+      const wav = new DataView(new ArrayBuffer(44 + out.length * 2));
+      const str = (o, x) => { for (let i = 0; i < x.length; i++) wav.setUint8(o + i, x.charCodeAt(i)); };
+      str(0, 'RIFF'); wav.setUint32(4, 36 + out.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+      wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+      wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+      str(36, 'data'); wav.setUint32(40, out.length * 2, true);
+      for (let i = 0; i < out.length; i++) { const v = Math.max(-1, Math.min(1, out[i])); wav.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+      api.convertDone(id, wav.buffer, null);
+    } catch (e) {
+      api.convertDone(id, null, String(e && e.message || e));
+    }
+  });
   let keyTimer = 0;
   $('sKey').addEventListener('input', () => {
     clearTimeout(keyTimer);
@@ -593,6 +652,5 @@
     applyLang();
     renderChips();
     await refreshList();
-    if (!S.hasApiKey) { fillSettings(); show('vSettings'); }
   })();
 })();
