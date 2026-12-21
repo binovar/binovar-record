@@ -1,7 +1,7 @@
 {
   "name": "binovar-recorder",
   "productName": "Binovar Recorder",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Free, open source recorder for meetings and screen: microphone + computer audio, transcribed with your own OpenAI key. Made by binovar.ai",
   "main": "src/main.js",
   "author": "Binovar <hello@binovar.ai> (https://binovar.ai)",
@@ -72,7 +72,7 @@
       "icon": "build/icon.png",
       "minimumSystemVersion": "14.2",
       "identity": "-",
-      "hardenedRuntime": true,
+      "hardenedRuntime": false,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
