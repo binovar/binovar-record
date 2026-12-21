@@ -3,7 +3,7 @@
  * Free and open source (MIT). Made by binovar.ai — https://binovar.ai
  */
 (function () {
-  const APP_VERSION = 'v.1.1.2';
+  const APP_VERSION = 'v.1.1.3';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
@@ -357,7 +357,7 @@
     $('dTitle').textContent = titleOf(m);
     $('dTitle').dir = 'auto'; $('mTitle').dir = 'auto'; $('procTitle').dir = 'auto';
     $('dTitle').contentEditable = 'false';
-    $('dSub').textContent = dateLabel(m.createdAt) + ' · ' + fmt(m.durationMs || 0) + (m.language ? ' · ' + langName(m.language) : '');
+    $('dSub').textContent = dateLabel(m.createdAt) + ' · ' + fmt(m.durationMs || 0) + langLabel(m);
     $('mTitle').textContent = titleOf(m);
     document.querySelectorAll('#tabs span').forEach((s) => s.classList.toggle('on', s.dataset.tab === tab));
     $('pTx').classList.toggle('on', tab === 'tx');
@@ -405,6 +405,11 @@
     if (u && u.status === 'uploading') { lb.textContent = t('uploading'); b.setAttribute('disabled', ''); }
     else if (u && u.status === 'done') lb.textContent = t('uploaded');
     else lb.textContent = t('upload');
+  }
+  function langLabel(m) {
+    const set = [...new Set((m.segments || []).map((x) => x.lang).filter(Boolean))];
+    const list = set.length ? set : (m.language ? [m.language] : []);
+    return list.length ? ' · ' + list.slice(0, 3).map(langName).join(' + ') : '';
   }
   const langName = (c) => ({ pt: 'Português', en: 'English', he: 'עברית', es: 'Español', fr: 'Français' })[c] || c;
 
@@ -565,7 +570,34 @@
     if (view === 'vProc' && procId === x.id) { const m = history.find((h) => h.id === x.id); if (m) renderProc(m); }
   });
 
-  /* whisper.cpp reads WAV: decode the part (webm/opus) and resample to 16 kHz mono. */
+  /* Transcription input: decode the part (webm/opus), resample to 16 kHz mono and cut it
+     into ~30 s pieces at the quietest moment. Each piece gets its own language detection,
+     so a conversation that switches language (e.g. Portuguese → Hebrew) is transcribed right. */
+  function wavBytes(samples) {
+    const wav = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    const str = (o, x) => { for (let i = 0; i < x.length; i++) wav.setUint8(o + i, x.charCodeAt(i)); };
+    str(0, 'RIFF'); wav.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+    wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+    str(36, 'data'); wav.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) { const v = Math.max(-1, Math.min(1, samples[i])); wav.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+    return wav.buffer;
+  }
+  function cutPoints(x, sr) {
+    const MIN = 20 * sr, MAX = 30 * sr, FR = Math.round(0.1 * sr);
+    const cuts = [0];
+    let pos = 0;
+    while (x.length - pos > MAX) {
+      let best = pos + MAX, bestE = Infinity;
+      for (let i = pos + MIN; i + FR <= pos + MAX; i += FR) {
+        let e = 0; for (let j = i; j < i + FR; j++) e += x[j] * x[j];
+        if (e < bestE) { bestE = e; best = i + (FR >> 1); }
+      }
+      cuts.push(best); pos = best;
+    }
+    cuts.push(x.length);
+    return cuts;
+  }
   api.on('convert:wav', async ({ id, bytes }) => {
     try {
       const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -573,15 +605,11 @@
       const len = Math.max(1, Math.ceil(decoded.duration * 16000));
       const off = new OfflineAudioContext(1, len, 16000);
       const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
-      const out = (await off.startRendering()).getChannelData(0);
-      const wav = new DataView(new ArrayBuffer(44 + out.length * 2));
-      const str = (o, x) => { for (let i = 0; i < x.length; i++) wav.setUint8(o + i, x.charCodeAt(i)); };
-      str(0, 'RIFF'); wav.setUint32(4, 36 + out.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
-      wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
-      wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
-      str(36, 'data'); wav.setUint32(40, out.length * 2, true);
-      for (let i = 0; i < out.length; i++) { const v = Math.max(-1, Math.min(1, out[i])); wav.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
-      api.convertDone(id, wav.buffer, null);
+      const x = (await off.startRendering()).getChannelData(0);
+      const cuts = cutPoints(x, 16000);
+      const chunks = [];
+      for (let i = 0; i < cuts.length - 1; i++) chunks.push({ start: cuts[i] / 16000, bytes: wavBytes(x.subarray(cuts[i], cuts[i + 1])) });
+      api.convertDone(id, chunks, null);
     } catch (e) {
       api.convertDone(id, null, String(e && e.message || e));
     }

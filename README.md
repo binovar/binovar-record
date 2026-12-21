@@ -39,6 +39,7 @@ Under the hood:
 
 - Audio is mixed and recorded in **3‑minute parts** (Opus, 32 kbps ≈ 0.7 MB each). Each part is sent to OpenAI as soon as it is saved, so the transcript is almost ready when you stop, and no file ever comes near OpenAI's 25 MB limit.
 - **Local (default without a key):** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) ships inside the app. Models: `ggml-small-q5_1` (light) or `ggml-large-v3-turbo-q5_0` (best), stored in the app's data folder. Uses Metal on Apple Silicon. A Mac M1 or newer transcribes much faster than real time; an older PC without a GPU may take 10–30 minutes for a 1-hour meeting.
+- Each part is cut into ~30 s pieces at a quiet moment and every piece detects its own language, so a conversation that switches language (e.g. Portuguese → Hebrew) is transcribed correctly. Silence is skipped (Silero voice detection), and phrases Whisper is known to "hear" in silence ("Subtitles by…", "Legenda por…") are removed.
 - **OpenAI:** `whisper-1` (with timestamps) and `gpt-4o-mini` for the summary. Both can be changed in **Settings → Advanced**.
 - Everything is saved in `Documents/Binovar Recorder/<recording>/` (audio parts, `screen.webm`, `recording.json`). You can change the folder in Settings.
 - If the app closes during transcription, it continues the next time it opens.

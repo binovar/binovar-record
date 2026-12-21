@@ -54,7 +54,8 @@ async function transcribe(key, file, { language, model }) {
   if (language) fd.append('language', language);
   const r = await call(`${BASE}/audio/transcriptions`, key, { method: 'POST', body: fd });
   const text = (r.text || '').trim();
-  let segments = r.segments || null;
+  const { isPhantom } = require('./local');
+  let segments = r.segments ? r.segments.filter((sg) => !isPhantom(sg.text) && !(sg.no_speech_prob > 0.6 && sg.avg_logprob < -1)) : null;
   if (!segments) segments = text ? [{ start: 0, end: r.duration || 0, text }] : [];
   return { text, segments, language: normLang(r.language) };
 }

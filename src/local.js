@@ -14,10 +14,28 @@ const os = require('os');
 const path = require('path');
 
 const MODEL_BASE = process.env.WHISPER_MODEL_BASE_URL || 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main';
+// Silero voice detection (0.9 MB): skips silence, so the model doesn't "invent" text there.
+const VAD = { file: 'ggml-silero-v6.2.0.bin', url: 'https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin' };
 const MODELS = {
   light: { file: 'ggml-small-q5_1.bin', mb: 190 },
   best: { file: 'ggml-large-v3-turbo-q5_0.bin', mb: 574 },
 };
+
+/* Phrases Whisper is known to "hear" in silence or music (they come from subtitle credits
+   in its training data). A segment that is only one of these is dropped. */
+const PHANTOMS = [
+  /^legenda(s|do)? (por|pela|de)\b/i, /amara\.org/i, /^legendas? pela comunidade/i, /^transcri[çc][ãa]o (por|de)\b/i,
+  /^obrigad[oa] por (assistir|ver)/i, /^inscreva-se/i, /^tchau[,.!]?\s*tchau/i,
+  /^subtitles? by\b/i, /^(thanks|thank you) for watching/i, /^please subscribe/i, /^captions? by\b/i,
+  /^תודה שצפיתם/, /^כתוביות(:| על ידי| ע"י)/, /^תרגום(:| על ידי| ע"י)/,
+  /^sous-titr/i, /^untertitel/i, /^subt[ií]tulos? (por|realizados)/i,
+];
+function isPhantom(text) {
+  const t = String(text || '').trim();
+  if (!t) return true;
+  if (/^\[[^\]]*\]$/.test(t) || /^\([^)]*\)$/.test(t) || /^[♪♫\s.…-]+$/.test(t)) return true;
+  return PHANTOMS.some((re) => re.test(t));
+}
 
 const exeName = process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli';
 
@@ -72,13 +90,39 @@ function ensureModel(key, onProgress) {
   return promise;
 }
 
-/** Transcribes a 16 kHz mono WAV. onProgress(0..1). Returns { text, segments:[{start,end,text}] (seconds), language }. */
-function transcribe(wavFile, { language, model, onProgress }) {
+async function ensureVad() {
+  const dest = path.join(modelsDir(), VAD.file);
+  if (fs.existsSync(dest)) return dest;
+  try {
+    const res = await fetch(process.env.WHISPER_VAD_URL || VAD.url);
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 100000) return null;
+    fs.writeFileSync(dest + '.part', buf);
+    fs.renameSync(dest + '.part', dest);
+    return dest;
+  } catch { return null; } // offline: transcribe without voice detection
+}
+
+/**
+ * Transcribes 16 kHz mono WAV pieces in one run (the model loads once; each piece
+ * detects its own language). onProgress(0..1).
+ * Returns one { segments:[{start,end,text}] (seconds), language } per piece.
+ */
+async function transcribe(wavFiles, opts) {
+  const vad = await ensureVad();
+  return run(wavFiles, { ...opts, vad });
+}
+function run(wavFiles, { language, model, onProgress, vad }) {
   const bin = binaryPath();
   if (!bin) return Promise.reject(new Error('Local transcription is not available in this build'));
-  const outBase = path.join(os.tmpdir(), 'binovar-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+  const tag = path.join(os.tmpdir(), 'binovar-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+  const outs = wavFiles.map((f, i) => `${tag}-${i}`);
   const threads = Math.max(1, Math.min(8, (os.availableParallelism ? os.availableParallelism() : os.cpus().length) - 1));
-  const args = ['-m', modelPath(model), '-f', wavFile, '-l', language || 'auto', '-t', String(threads), '-oj', '-of', outBase, '-np', '-pp'];
+  const args = ['-m', modelPath(model), '-l', language || 'auto', '-t', String(threads), '-oj', '-np', '-pp'];
+  if (vad) args.push('--vad', '-vm', vad);
+  wavFiles.forEach((f, i) => args.push('-f', f, '-of', outs[i]));
+  let doneFiles = 0, lastP = 0;
   return new Promise((resolve, reject) => {
     const p = spawn(bin, args, { windowsHide: true });
     let err = '';
@@ -86,28 +130,33 @@ function transcribe(wavFile, { language, model, onProgress }) {
       const s = d.toString();
       err += s;
       if (err.length > 20000) err = err.slice(-10000);
-      const m = s.match(/progress\s*=\s*(\d+)%/g);
-      if (m && onProgress) onProgress(Math.min(1, parseInt(m[m.length - 1].replace(/\D/g, ''), 10) / 100));
+      for (const m of s.match(/progress\s*=\s*(\d+)%/g) || []) {
+        const p = parseInt(m.replace(/\D/g, ''), 10) / 100;
+        if (p < lastP) doneFiles++; // next piece started
+        lastP = p;
+        if (onProgress) onProgress(Math.min(1, (doneFiles + p) / wavFiles.length));
+      }
     };
     p.stderr.on('data', onData);
     p.stdout.on('data', onData);
     p.on('error', reject);
     p.on('close', (code) => {
-      const jf = outBase + '.json';
       try {
         if (code !== 0) throw new Error('whisper exited with code ' + code + ': ' + err.trim().split('\n').slice(-2).join(' '));
-        const j = JSON.parse(fs.readFileSync(jf, 'utf8'));
-        const segments = (j.transcription || [])
-          .map((s) => ({ start: s.offsets.from / 1000, end: s.offsets.to / 1000, text: String(s.text || '').trim() }))
-          .filter((s) => s.text && !/^\[(BLANK_AUDIO|MUSIC|Music|NO_SPEECH)\]$/i.test(s.text) && !/^\(.*\)$/.test(s.text));
-        resolve({ text: segments.map((s) => s.text).join(' '), segments, language: (j.result && j.result.language) || null });
+        resolve(outs.map((o) => {
+          const j = JSON.parse(fs.readFileSync(o + '.json', 'utf8'));
+          const segments = (j.transcription || [])
+            .map((x) => ({ start: x.offsets.from / 1000, end: x.offsets.to / 1000, text: String(x.text || '').trim() }))
+            .filter((x) => !isPhantom(x.text));
+          return { segments, language: (j.result && j.result.language) || null };
+        }));
       } catch (e) {
         reject(e);
       } finally {
-        fs.rm(jf, { force: true }, () => {});
+        outs.forEach((o) => fs.rm(o + '.json', { force: true }, () => {}));
       }
     });
   });
 }
 
-module.exports = { MODELS, status, ensureModel, transcribe, hasModel, binaryPath };
+module.exports = { isPhantom, MODELS, status, ensureModel, transcribe, hasModel, binaryPath };

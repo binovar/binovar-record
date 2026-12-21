@@ -439,7 +439,8 @@ ipcMain.handle('convert:done', (e, id, bytes, error) => {
   const c = conversions.get(id);
   if (!c) return;
   conversions.delete(id); clearTimeout(c.timer);
-  if (error || !bytes) c.reject(new Error(error || 'Conversion failed')); else c.resolve(Buffer.from(bytes));
+  if (error || !bytes) c.reject(new Error(error || 'Conversion failed'));
+  else c.resolve(bytes.map((ch) => ({ start: ch.start, buf: Buffer.from(ch.bytes) })));
 });
 
 ipcMain.handle('win:minimize', () => { if (IS_MAC) win.hide(); else win.minimize(); });
@@ -505,14 +506,36 @@ async function processRecording(id) {
   m = await readMeta(id);
   todo.splice(0, todo.length, ...m.parts.filter((p) => p.status === 'saved'));
   const lang = m.speechLang && m.speechLang !== 'auto' ? m.speechLang : null;
+  // Each part is cut into ~30 s WAV pieces; every piece detects its own language,
+  // so conversations that switch language are transcribed correctly.
   const runOne = async (p) => {
     const file = path.join(recDir(id), p.file);
-    if (engine === 'openai') return api.transcribe(key, file, { language: lang, model: s.transcribeModel });
-    const wav = path.join(require('os').tmpdir(), `binovar-${id}-${p.idx}.wav`);
-    await fsp.writeFile(wav, await convertToWav(file));
+    const chunks = await convertToWav(file);
+    const base = path.join(require('os').tmpdir(), `binovar-${id}-${p.idx}`);
+    const files = chunks.map((c, i) => `${base}-${i}.wav`);
+    await Promise.all(chunks.map((c, i) => fsp.writeFile(files[i], c.buf)));
     try {
-      return await local.transcribe(wav, { language: lang, model: s.localModel, onProgress: (q) => send('proc:progress', { id, kind: 'part', idx: p.idx, p: q }) });
-    } finally { fsp.rm(wav, { force: true }).catch(() => {}); }
+      let results;
+      if (engine === 'openai') {
+        results = new Array(files.length);
+        let next = 0;
+        await Promise.all([0, 1, 2].map(async () => {
+          for (let i = next++; i < files.length; i = next++) results[i] = await api.transcribe(key, files[i], { language: lang, model: s.transcribeModel });
+        }));
+      } else {
+        results = await local.transcribe(files, { language: lang, model: s.localModel, onProgress: (q) => send('proc:progress', { id, kind: 'part', idx: p.idx, p: q }) });
+      }
+      const segments = [];
+      const langs = {};
+      results.forEach((r, i) => {
+        (r.segments || []).forEach((sg) => segments.push({ start: sg.start + chunks[i].start, end: sg.end + chunks[i].start, text: String(sg.text).trim(), lang: r.language || null }));
+        if (r.language) langs[r.language] = (langs[r.language] || 0) + 1;
+      });
+      const language = Object.keys(langs).sort((a, b) => langs[b] - langs[a])[0] || null;
+      return { text: segments.map((x) => x.text).join(' '), segments, language };
+    } finally {
+      files.forEach((f) => fsp.rm(f, { force: true }).catch(() => {}));
+    }
   };
   const worker = async () => {
     for (;;) {
@@ -526,7 +549,7 @@ async function processRecording(id) {
           if (!q) return;
           q.status = 'done';
           q.text = r.text;
-          q.segments = (r.segments || []).map((sg) => ({ start: sg.start * 1000 + p.startMs, end: sg.end * 1000 + p.startMs, text: sg.text.trim() }));
+          q.segments = (r.segments || []).map((sg) => ({ start: sg.start * 1000 + p.startMs, end: sg.end * 1000 + p.startMs, text: sg.text.trim(), lang: sg.lang || undefined }));
           if (!x.language && r.language) x.language = r.language;
           x.engine = engine;
           x.segments = x.parts.filter((y) => y.status === 'done').flatMap((y) => y.segments || []).sort((a, b) => a.start - b.start);
