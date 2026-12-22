@@ -1,12 +1,12 @@
 {
   "name": "binovar-recorder",
   "productName": "Binovar Recorder",
-  "version": "1.2.2",
-  "description": "Free (personal use) recorder for meetings and screen: microphone + computer audio, transcribed with your own OpenAI key. Made by binovar.ai",
+  "version": "1.2.3",
+  "description": "Free, open source recorder for meetings and screen: microphone + computer audio, transcribed on your own computer (whisper.cpp) or with your own OpenAI key. Made by binovar.ai",
   "main": "src/main.js",
   "author": "Binovar (https://binovar.ai)",
   "homepage": "https://binovar.ai",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder",
@@ -26,7 +26,7 @@
       "build/tray*.png",
       "build/icon.png",
       "package.json",
-      "LICENSE.md"
+      "LICENSE"
     ],
     "directories": {
       "output": "dist",

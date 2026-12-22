@@ -1,7 +1,7 @@
 <?php
 /**
  * Binovar Recorder — receiver for your own server (VPS).
- * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
+ * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar — https://binovar.ai
  *
  * 1. Copy this file to your server, e.g. https://your-server.com/recorder/upload.php
  * 2. Set a long random token below (or in the BINOVAR_RECORDER_TOKEN environment variable).

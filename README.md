@@ -1,11 +1,44 @@
-# Binovar Recorder
+<p align="center"><img src="build/icon.png" width="96" alt=""></p>
 
-**Free recorder for meetings, calls and your screen. Free for personal use, source available.**
+<h1 align="center">Binovar Recorder</h1>
+
+<p align="center"><b>Free, open source recorder for meetings, calls and your screen.<br>Transcribes on your own computer: no account, no cloud, no cost.</b></p>
+
+<p align="center">
+  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/binovar/binovar-record?label=download&color=8a5cf0"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-c9a4ff"></a>
+  <img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS-supported-555">
+  <a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><img alt="Web version" src="https://img.shields.io/badge/web%20version-record.binovar.ai-ff5a7a"></a>
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Download for Windows or Mac</b></a> &nbsp;·&nbsp;
+  <a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try the web version free →</b></a>
+</p>
+
 Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript. Transcription runs **free on your own computer** (whisper.cpp, offline), or with **your own OpenAI API key**, which also adds a summary and next steps.
 
-Made by **[binovar.ai](https://binovar.ai)** · [PolyForm Noncommercial](LICENSE.md) · Windows and macOS · English, Português, עברית (RTL)
+Made by **[binovar.ai](https://binovar.ai)** · [AGPL-3.0](LICENSE) · Windows and macOS · English, Português, עברית (RTL)
 
 ![Binovar Recorder](docs/screens-en.png)
+
+## Desktop (free) or Web?
+
+This app is free and always will be. If you want your meetings to work for you without installing anything, **[Binovar Recorder Web](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)** adds what a local app can't do.
+
+| | **Desktop** (this repo) | **Web** · [record.binovar.ai](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core) |
+|---|:---:|:---:|
+| Record mic + computer audio + screen | ✅ | ✅ |
+| Transcription on your own computer, offline | ✅ | — |
+| Timestamps and TXT/SRT export | ✅ | ✅ |
+| AI summary and next steps | with your own OpenAI key | ✅ included, no key |
+| Assistant that answers questions about your meetings | — | ✅ |
+| Open your recordings from your phone | — | ✅ |
+| Share a recording or summary with your team | — | ✅ |
+| Nothing to install, works on any computer | — | ✅ |
+| Price | free | free to try |
+
+<p align="center"><a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try Binovar Recorder Web free →</b></a></p>
 
 ---
 
@@ -93,7 +126,7 @@ npm run dist:win     # Windows installer (on Windows)
 npm run dist:mac     # macOS dmg (on a Mac)
 ```
 
-Pushing a tag like `v1.0.1` builds both installers on GitHub Actions and attaches them to the release.
+Every push to `main` with a new version in `package.json` builds both installers on GitHub Actions and publishes them as a GitHub release.
 
 ## Privacy
 
@@ -101,9 +134,11 @@ No account, no telemetry, no Binovar server. With local transcription the audio 
 
 ## License
 
-**Free for personal and other noncommercial use** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use it, study it, change it and share it, keeping the license and the `Required Notice` line.
+**Open source** under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). You can use it for free, at home or at work, study it, change it and share it.
 
-**Companies and commercial use** (inside a business, or as part of a paid product or service) need a commercial license from Binovar. Talk to us at **[binovar.ai](https://binovar.ai)**.
+The one condition: if you distribute a changed version, or offer it to others as a service (for example on a website), you must publish your full source code under the same license. Want to build it into a closed product without that obligation? Binovar offers a **commercial license**: talk to us at **[binovar.ai](https://binovar.ai)**.
+
+Copyright © 2026 Binovar. "Binovar" and the cube logo are trademarks of Binovar and are not covered by the code license.
 
 ## Credits
 
@@ -113,12 +148,16 @@ Built and maintained by **[binovar.ai](https://binovar.ai)**.
 
 ### Português
 
-Gravador da **[binovar.ai](https://binovar.ai)**, grátis para uso pessoal (licença PolyForm Noncommercial; empresas precisam de licença comercial). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
+Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (licença AGPL-3.0). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
+
+**[⬇ Baixar para Windows ou Mac](../../releases/latest)** · Quer resumo com IA sem chave, assistente, acesso pelo celular e partilha com a equipa? **[Experimente grátis a versão web em record.binovar.ai →](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
 ![Telas em português](docs/screens-pt.png)
 
 ### עברית
 
-מקליט של **[binovar.ai](https://binovar.ai)**, חינם לשימוש אישי (רישיון PolyForm Noncommercial; חברות צריכות רישיון מסחרי). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
+מקליט **חינמי בקוד פתוח** של **[binovar.ai](https://binovar.ai)** (רישיון AGPL-3.0). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
+
+**[⬇ הורדה ל-Windows או Mac](../../releases/latest)** · רוצים סיכום AI בלי מפתח, עוזר, גישה מהנייד ושיתוף עם הצוות? **[נסו בחינם את גרסת הווב ב-record.binovar.ai ←](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
 ![עברית ואנגלית](docs/screens-he-en.png)
