@@ -114,6 +114,34 @@ The pieces are small and independent:
 | [`src/upload.js`](src/upload.js) | Upload to your server. |
 | [`src/main.js`](src/main.js) | Electron shell: menu bar/tray window, system audio loopback, storage, queue. |
 
+## Use it inside Claude (skill)
+
+[`skills/binovar-transcrever`](skills/binovar-transcrever) is a [Claude skill](https://support.claude.com/en/articles/12512180-use-skills-in-claude) that does what this app does, right in a chat: send Claude an audio or video file (a meeting, a call, a WhatsApp voice message, a screen recording) and ask it to transcribe it. You get back:
+
+- a **title**, a **summary** (3-6 sentences) and **next steps** with who and when, under the same rules the app gives its summary model, in the language you wrote in (English, Português or עברית);
+- the **transcript with timestamps**, in the same layout as the app's "Export TXT", plus an SRT file if you want subtitles.
+
+It uses the same engine as the app: Whisper `small` (light) or `large-v3-turbo` (best) running locally through [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Silero voice detection to skip silence, ~30 s pieces that each detect their own language (so a call that switches from Portuguese to Hebrew comes out right), and the same filter for phrases Whisper "hears" in silence. No key and no cost. If the model can't be downloaded, it falls back to your OpenAI key (`whisper-1`), like the app.
+
+**Install it**
+
+- **Claude (web, desktop or mobile):** download the [`skills/binovar-transcrever`](skills/binovar-transcrever) folder as a ZIP (the folder itself at the top level, with `SKILL.md` inside it) and upload it in **Customize → Skills → + → Create skill → Upload a skill**. Code execution must be on (**Settings → Capabilities**).
+- **Claude Code:** copy the folder to `~/.claude/skills/binovar-transcrever` (for you) or `.claude/skills/binovar-transcrever` (for one project).
+
+```bash
+git clone https://github.com/binovar/binovar-record
+cd binovar-record/skills && zip -r binovar-transcrever.zip binovar-transcrever   # for claude.ai
+cp -r binovar-transcrever ~/.claude/skills/                                     # for Claude Code
+```
+
+**Use it:** attach the file and write, for example, "transcreve esse áudio", "transcribe this meeting and list the next steps" or "תמלל את ההקלטה". The script also runs on its own:
+
+```bash
+pip install faster-whisper   # needs ffmpeg
+python3 skills/binovar-transcrever/scripts/transcrever.py meeting.m4a --modelo light --idioma auto --saida out/
+# out/transcript.txt  ([mm:ss] text), out/transcript.srt, out/segments.json
+```
+
 ## Build from source
 
 ```bash
@@ -154,6 +182,8 @@ Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (lice
 
 ![Telas em português](docs/screens-pt.png)
 
+**Skill para o Claude:** a pasta [`skills/binovar-transcrever`](skills/binovar-transcrever) faz o mesmo dentro de uma conversa com o Claude: você manda um áudio ou vídeo e recebe título, resumo, próximos passos e a transcrição com tempos, grátis e sem chave. Para instalar, envie a pasta em ZIP em **Personalizar → Skills → + → Criar skill → Enviar uma skill** (ou copie para `~/.claude/skills/` no Claude Code). Detalhes em [Use it inside Claude](#use-it-inside-claude-skill).
+
 ### עברית
 
 מקליט **חינמי בקוד פתוח** של **[binovar.ai](https://binovar.ai)** (רישיון AGPL-3.0). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
@@ -161,3 +191,5 @@ Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (lice
 **[⬇ הורדה ל-Windows או Mac](../../releases/latest)** · רוצים סיכום AI בלי מפתח, עוזר, גישה מהנייד ושיתוף עם הצוות? **[נסו בחינם את גרסת הווב ב-record.binovar.ai ←](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
 ![עברית ואנגלית](docs/screens-he-en.png)
+
+**סקיל ל-Claude:** התיקייה [`skills/binovar-transcrever`](skills/binovar-transcrever) עושה את אותו הדבר בתוך שיחה עם Claude: שולחים קובץ שמע או וידאו ומקבלים כותרת, סיכום, צעדים הבאים ותמלול עם חותמות זמן, בחינם ובלי מפתח. להתקנה, מעלים את התיקייה כ-ZIP ב-**Customize ← Skills ← + ← Upload a skill** (או מעתיקים ל-`~/.claude/skills/` ב-Claude Code). פרטים ב-[Use it inside Claude](#use-it-inside-claude-skill).
