@@ -1,6 +1,6 @@
 /**
- * Binovar Recorder — receiver for your own server (VPS), Node.js version.
- * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
+ * Binovar Recorder: receiver for your own server (VPS), Node.js version.
+ * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar (https://binovar.ai)
  *
  * No dependencies. Node 18+.
  *

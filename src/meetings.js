@@ -59,7 +59,7 @@ function macHelperPath() {
 }
 
 /**
- * start(onChange) — onChange({ started: [names], stopped: [names], active: [names] }) whenever
+ * start(onChange): onChange({ started: [names], stopped: [names], active: [names] }) whenever
  * the set of apps using the microphone changes. Returns a stop() function.
  */
 function start(onChange) {
@@ -93,7 +93,7 @@ function start(onChange) {
         let i;
         while ((i = buf.indexOf('\n')) >= 0) {
           const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-          // "pid|bundle.id,pid|bundle.id" — an empty line means nobody is using the mic
+          // "pid|bundle.id,pid|bundle.id"; an empty line means nobody is using the mic
           update(line ? line.split(',').map((x) => x.split('|')[1] || x.split('|')[0]) : []);
         }
       });

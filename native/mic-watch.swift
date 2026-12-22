@@ -1,4 +1,4 @@
-// Binovar Recorder — mic-watch (macOS 14.2+)
+// Binovar Recorder: mic-watch (macOS 14.2+)
 // Prints, whenever it changes, which processes are using audio input:
 //   "pid|bundle.id,pid|bundle.id"   (an empty line = nobody)
 // Build: swiftc -O mic-watch.swift -o mic-watch

@@ -1,6 +1,6 @@
 /*
- * Binovar Recorder — main process.
- * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
+ * Binovar Recorder: main process.
+ * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar (https://binovar.ai)
  *
  * macOS: lives in the menu bar and opens right under its icon.
  * Windows: opens in the middle of the screen, with an icon in the tray.
@@ -35,14 +35,14 @@ app.on('second-instance', () => showWindow());
 const dataDir = () => path.join(app.getPath('userData'));
 const settingsFile = () => path.join(dataDir(), 'settings.json');
 const DEFAULT_SETTINGS = {
-  uiLang: null,            // 'pt' | 'en' | 'he' — null = follow the system
+  uiLang: null,            // 'pt' | 'en' | 'he'; null = follow the system
   speechLang: 'auto',      // 'auto' | 'pt' | 'en' | 'he' | ...
   summary: true,
   sources: { mic: true, system: true, screen: false },
   vpsUrl: '',
   vpsAutoUpload: false,
   detectMeetings: true,    // offer to record when Zoom/Teams/Meet… start using the microphone
-  engine: null,            // 'local' | 'openai' — null = OpenAI if there is a key, else local
+  engine: null,            // 'local' | 'openai'; null = OpenAI if there is a key, else local
   localModel: 'light',     // 'light' | 'best'
   transcribeModel: 'whisper-1',
   summaryModel: 'gpt-4o-mini',
@@ -210,6 +210,7 @@ function createTray() {
   tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate([
     { label: 'Binovar Recorder', click: showWindow },
     { label: 'binovar.ai', click: () => shell.openExternal('https://binovar.ai') },
+    { label: 'Binovar Recorder Web · record.binovar.ai', click: () => shell.openExternal('https://record.binovar.ai/?utm_source=desktop&utm_medium=tray&utm_campaign=open_core') },
     { type: 'separator' },
     { label: IS_MAC ? 'Quit' : 'Exit', click: () => { quitting = true; app.quit(); } },
   ])));

@@ -1,13 +1,14 @@
 /*
- * Binovar Recorder — interface.
- * Free for personal use (PolyForm Noncommercial 1.0.0, see LICENSE.md). Made by binovar.ai — https://binovar.ai
+ * Binovar Recorder: interface.
+ * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar (https://binovar.ai)
  */
 (function () {
-  const APP_VERSION = 'v.1.2.2';
+  const APP_VERSION = 'v.1.2.3';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
   const KEY_URL = 'https://platform.openai.com/api-keys';
+  const WEB_URL = 'https://record.binovar.ai/?utm_source=desktop&utm_medium=app&utm_campaign=open_core';
   const ARC = 704; // circumference of the ring (r = 112)
   const PART_MS = 3 * 60 * 1000;
 
@@ -425,7 +426,7 @@
     let out = titleOf(m) + '\n' + dateLabel(m.createdAt) + ' · ' + fmt(m.durationMs || 0) + '\n\n';
     if (m.summary) out += t('tabSummary') + '\n' + m.summary + '\n\n';
     if (m.nextSteps && m.nextSteps.length) out += t('tabNext') + '\n' + m.nextSteps.map((x) => '- ' + x).join('\n') + '\n\n';
-    out += t('tabTranscript') + '\n' + transcriptTxt(m) + '\n\n— Binovar Recorder · binovar.ai\n';
+    out += t('tabTranscript') + '\n' + transcriptTxt(m) + '\n\nBinovar Recorder · binovar.ai\n';
     return out;
   }
   function srt(m) {
@@ -665,6 +666,7 @@
   $('keyWhere').onclick = () => api.openExternal(KEY_URL);
   $('repoLink').onclick = () => api.openExternal(REPO_URL);
   $('siteLink').onclick = () => api.openExternal('https://binovar.ai');
+  $('webTry').onclick = () => api.openExternal(WEB_URL);
   document.querySelectorAll('.credit b').forEach((b) => { b.style.cursor = 'pointer'; b.onclick = () => api.openExternal('https://binovar.ai'); });
 
   /* ───────── live updates from the main process ───────── */
