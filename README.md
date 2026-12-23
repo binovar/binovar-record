@@ -5,10 +5,10 @@
 <p align="center"><b>Free, open source recorder for meetings, calls and your screen.<br>Transcribes on your own computer: no account, no cloud, no cost.</b></p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/binovar/binovar-record?label=download&color=8a5cf0"></a>
-  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-c9a4ff"></a>
+  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/binovar/binovar-record?label=download&color=5FB3B7"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-C7B4DA"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS-supported-555">
-  <a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><img alt="Web version" src="https://img.shields.io/badge/web%20version-record.binovar.ai-ff5a7a"></a>
+  <a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><img alt="Web version" src="https://img.shields.io/badge/web%20version-record.binovar.ai-85CED1"></a>
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ Get the latest installer from **[Releases](../../releases/latest)**:
 The app is not notarized by Apple yet, so macOS says it "could not verify" it. Click **OK** (not Move to Trash), then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Binovar Recorder. This is needed only once.
 Or in Terminal: `xattr -dr com.apple.quarantine "/Applications/Binovar Recorder.app"`
 
-The app lives in the menu bar (cube icon, top right). Opening it again from Applications brings the window back.
+The app lives in the menu bar (G icon, top right). Opening it again from Applications brings the window back.
 
 On macOS the app lives in the **menu bar** and opens right under its icon. On Windows it opens in the middle of the screen and keeps an icon in the tray.
 
