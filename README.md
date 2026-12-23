@@ -5,15 +5,15 @@
 <p align="center"><b>Free, open source recorder for meetings, calls and your screen.<br>Transcribes on your own computer: no account, no cloud, no cost.</b></p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/binovar/binovar-record?label=download&color=8a5cf0"></a>
-  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-c9a4ff"></a>
+  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/binovar/binovar-record?label=download&color=5FB3B7"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-C7B4DA"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS-supported-555">
-  <a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><img alt="Web version" src="https://img.shields.io/badge/web%20version-record.binovar.ai-ff5a7a"></a>
+  <a href="https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><img alt="Web version" src="https://img.shields.io/badge/web%20version-grava.binovar.ai-85CED1"></a>
 </p>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Download for Windows or Mac</b></a> &nbsp;·&nbsp;
-  <a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try the web version free →</b></a>
+  <a href="https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try the web version free →</b></a>
 </p>
 
 Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript. Transcription runs **free on your own computer** (whisper.cpp, offline), or with **your own OpenAI API key**, which also adds a summary and next steps.
@@ -24,9 +24,9 @@ Made by **[binovar.ai](https://binovar.ai)** · [AGPL-3.0](LICENSE) · Windows a
 
 ## Desktop (free) or Web?
 
-This app is free and always will be. If you want your meetings to work for you without installing anything, **[Binovar Recorder Web](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)** adds what a local app can't do.
+This app is free and always will be. If you want your meetings to work for you without installing anything, **[Binovar Recorder Web](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)** adds what a local app can't do.
 
-| | **Desktop** (this repo) | **Web** · [record.binovar.ai](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core) |
+| | **Desktop** (this repo) | **Web** · [grava.binovar.ai](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core) |
 |---|:---:|:---:|
 | Record mic + computer audio + screen | ✅ | ✅ |
 | Transcription on your own computer, offline | ✅ | no |
@@ -38,7 +38,7 @@ This app is free and always will be. If you want your meetings to work for you w
 | Nothing to install, works on any computer | no | ✅ |
 | Price | free | free to try |
 
-<p align="center"><a href="https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try Binovar Recorder Web free →</b></a></p>
+<p align="center"><a href="https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try Binovar Recorder Web free →</b></a></p>
 
 ---
 
@@ -56,7 +56,7 @@ Get the latest installer from **[Releases](../../releases/latest)**:
 The app is not notarized by Apple yet, so macOS says it "could not verify" it. Click **OK** (not Move to Trash), then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Binovar Recorder. This is needed only once.
 Or in Terminal: `xattr -dr com.apple.quarantine "/Applications/Binovar Recorder.app"`
 
-The app lives in the menu bar (cube icon, top right). Opening it again from Applications brings the window back.
+The app lives in the menu bar (G icon, top right). Opening it again from Applications brings the window back.
 
 On macOS the app lives in the **menu bar** and opens right under its icon. On Windows it opens in the middle of the screen and keeps an icon in the tray.
 
@@ -114,24 +114,20 @@ The pieces are small and independent:
 | [`src/upload.js`](src/upload.js) | Upload to your server. |
 | [`src/main.js`](src/main.js) | Electron shell: menu bar/tray window, system audio loopback, storage, queue. |
 
-## Use it inside Claude (skill)
+## Use it in an AI chat (skill)
 
-[`skills/binovar-transcrever`](skills/binovar-transcrever) is a [Claude skill](https://support.claude.com/en/articles/12512180-use-skills-in-claude) that does what this app does, right in a chat: send Claude an audio or video file (a meeting, a call, a WhatsApp voice message, a screen recording) and ask it to transcribe it. You get back:
+[`skills/binovar-transcrever`](skills/binovar-transcrever) is a skill (a `SKILL.md` file plus a script) that does what this app does, right in a chat: send your AI assistant an audio or video file (a meeting, a call, a WhatsApp voice message, a screen recording) and ask it to transcribe it. You get back:
 
 - a **title**, a **summary** (3-6 sentences) and **next steps** with who and when, under the same rules the app gives its summary model, in the language you wrote in (English, Português or עברית);
 - the **transcript with timestamps**, in the same layout as the app's "Export TXT", plus an SRT file if you want subtitles.
 
 It uses the same engine as the app: Whisper `small` (light) or `large-v3-turbo` (best) running locally through [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Silero voice detection to skip silence, ~30 s pieces that each detect their own language (so a call that switches from Portuguese to Hebrew comes out right), and the same filter for phrases Whisper "hears" in silence. No key and no cost. If the model can't be downloaded, it falls back to your OpenAI key (`whisper-1`), like the app.
 
-**Install it**
-
-- **Claude (web, desktop or mobile):** download the [`skills/binovar-transcrever`](skills/binovar-transcrever) folder as a ZIP (the folder itself at the top level, with `SKILL.md` inside it) and upload it in **Customize → Skills → + → Create skill → Upload a skill**. Code execution must be on (**Settings → Capabilities**).
-- **Claude Code:** copy the folder to `~/.claude/skills/binovar-transcrever` (for you) or `.claude/skills/binovar-transcrever` (for one project).
+**Install it:** download the [`skills/binovar-transcrever`](skills/binovar-transcrever) folder and add it to an assistant that supports skills in the `SKILL.md` format and can run code. If it asks for a ZIP, keep the folder itself at the top level:
 
 ```bash
 git clone https://github.com/binovar/binovar-record
-cd binovar-record/skills && zip -r binovar-transcrever.zip binovar-transcrever   # for claude.ai
-cp -r binovar-transcrever ~/.claude/skills/                                     # for Claude Code
+cd binovar-record/skills && zip -r binovar-transcrever.zip binovar-transcrever
 ```
 
 **Use it:** attach the file and write, for example, "transcreve esse áudio", "transcribe this meeting and list the next steps" or "תמלל את ההקלטה". The script also runs on its own:
@@ -178,18 +174,18 @@ Built and maintained by **[binovar.ai](https://binovar.ai)**.
 
 Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (licença AGPL-3.0). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
 
-**[⬇ Baixar para Windows ou Mac](../../releases/latest)** · Quer resumo com IA sem chave, assistente, acesso pelo celular e partilha com a equipa? **[Experimente grátis a versão web em record.binovar.ai →](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
+**[⬇ Baixar para Windows ou Mac](../../releases/latest)** · Quer resumo com IA sem chave, assistente, acesso pelo celular e partilha com a equipa? **[Experimente grátis a versão web em grava.binovar.ai →](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
 ![Telas em português](docs/screens-pt.png)
 
-**Skill para o Claude:** a pasta [`skills/binovar-transcrever`](skills/binovar-transcrever) faz o mesmo dentro de uma conversa com o Claude: você manda um áudio ou vídeo e recebe título, resumo, próximos passos e a transcrição com tempos, grátis e sem chave. Para instalar, envie a pasta em ZIP em **Personalizar → Skills → + → Criar skill → Enviar uma skill** (ou copie para `~/.claude/skills/` no Claude Code). Detalhes em [Use it inside Claude](#use-it-inside-claude-skill).
+**Skill para chats de IA:** a pasta [`skills/binovar-transcrever`](skills/binovar-transcrever) faz o mesmo dentro de uma conversa com o seu assistente de IA: você manda um áudio ou vídeo e recebe título, resumo, próximos passos e a transcrição com tempos, grátis e sem chave. Detalhes em [Use it in an AI chat](#use-it-in-an-ai-chat-skill).
 
 ### עברית
 
 מקליט **חינמי בקוד פתוח** של **[binovar.ai](https://binovar.ai)** (רישיון AGPL-3.0). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
 
-**[⬇ הורדה ל-Windows או Mac](../../releases/latest)** · רוצים סיכום AI בלי מפתח, עוזר, גישה מהנייד ושיתוף עם הצוות? **[נסו בחינם את גרסת הווב ב-record.binovar.ai ←](https://record.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
+**[⬇ הורדה ל-Windows או Mac](../../releases/latest)** · רוצים סיכום AI בלי מפתח, עוזר, גישה מהנייד ושיתוף עם הצוות? **[נסו בחינם את גרסת הווב ב-grava.binovar.ai ←](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
 ![עברית ואנגלית](docs/screens-he-en.png)
 
-**סקיל ל-Claude:** התיקייה [`skills/binovar-transcrever`](skills/binovar-transcrever) עושה את אותו הדבר בתוך שיחה עם Claude: שולחים קובץ שמע או וידאו ומקבלים כותרת, סיכום, צעדים הבאים ותמלול עם חותמות זמן, בחינם ובלי מפתח. להתקנה, מעלים את התיקייה כ-ZIP ב-**Customize ← Skills ← + ← Upload a skill** (או מעתיקים ל-`~/.claude/skills/` ב-Claude Code). פרטים ב-[Use it inside Claude](#use-it-inside-claude-skill).
+**סקיל לצ׳אט AI:** התיקייה [`skills/binovar-transcrever`](skills/binovar-transcrever) עושה את אותו הדבר בתוך שיחה עם עוזר ה-AI שלכם: שולחים קובץ שמע או וידאו ומקבלים כותרת, סיכום, צעדים הבאים ותמלול עם חותמות זמן, בחינם ובלי מפתח. פרטים ב-[Use it in an AI chat](#use-it-in-an-ai-chat-skill).

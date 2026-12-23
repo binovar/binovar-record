@@ -96,7 +96,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
-            Free and open source recorder by [binovar.ai](https://binovar.ai) (AGPL-3.0). Want AI summaries with no key, an assistant, phone access and sharing? Try [Binovar Recorder Web](https://record.binovar.ai).
+            Free and open source recorder by [binovar.ai](https://binovar.ai) (AGPL-3.0). Want AI summaries with no key, an assistant, phone access and sharing? Try [Binovar Recorder Web](https://grava.binovar.ai).
             Windows: download the `.exe`. macOS 14.2+: download the `.dmg`. See the README for first-run notes.
           files: |
             dist/*.exe

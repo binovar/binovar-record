@@ -5,7 +5,7 @@ description: Transcreve um áudio ou vídeo enviado e devolve transcrição com 
 
 # Transcrever no padrão Binovar Recorder
 
-Faz o que o app [binovar-record](https://github.com/binovar/binovar-record) faz, mas dentro do Claude: recebe um áudio ou vídeo (mp3, m4a, wav, ogg, opus, webm, mp4, mov…), transcreve com Whisper no próprio computador e devolve **título, resumo, próximos passos e transcrição com tempos**, no mesmo formato do botão "Exportar TXT" do app.
+Faz o que o app [binovar-record](https://github.com/binovar/binovar-record) faz, mas dentro de um chat de IA: recebe um áudio ou vídeo (mp3, m4a, wav, ogg, opus, webm, mp4, mov…), transcreve com Whisper no próprio computador e devolve **título, resumo, próximos passos e transcrição com tempos**, no mesmo formato do botão "Exportar TXT" do app.
 
 Use quando o usuário mandar um áudio/vídeo (reunião, ligação, mensagem de voz do WhatsApp, gravação de tela) e pedir para transcrever, resumir, "o que foi combinado", atas ou próximos passos.
 

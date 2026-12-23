@@ -3,12 +3,12 @@
  * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar (https://binovar.ai)
  */
 (function () {
-  const APP_VERSION = 'v.1.2.3';
-  console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#c9a4ff;font-weight:600');
+  const APP_VERSION = 'v.1.2.4';
+  console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#6B5894;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
   const KEY_URL = 'https://platform.openai.com/api-keys';
-  const WEB_URL = 'https://record.binovar.ai/?utm_source=desktop&utm_medium=app&utm_campaign=open_core';
+  const WEB_URL = 'https://grava.binovar.ai/?utm_source=desktop&utm_medium=app&utm_campaign=open_core';
   const ARC = 704; // circumference of the ring (r = 112)
   const PART_MS = 3 * 60 * 1000;
 
@@ -160,7 +160,7 @@
     if (!recorder || recorder.state === 'idle') { h.textContent = t('pickSources'); return; }
     h.replaceChildren();
     const st = el('span', null, '● ' + (recorder.state === 'paused' ? t('paused') : t('recording')));
-    st.style.color = recorder.state === 'paused' ? '#ffd38a' : '#ff7a93';
+    st.style.color = recorder.state === 'paused' ? '#7A5416' : '#A93E30';
     h.append(st, document.createTextNode(' · ' + t('part') + ' ' + Math.max(1, recorder.part()) + ' · ' + t('ringHint')));
   }
 
