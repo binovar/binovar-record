@@ -67,7 +67,7 @@ window.I18N = {
     version: 'Versão',
     webTitle: 'Quer mais? Binovar Recorder Web', webBadge: 'grátis para testar',
     webList: 'Resumo com IA sem chave, assistente que responde sobre as suas reuniões, acesso pelo celular e partilha com a equipa.',
-    webTry: 'Experimentar grátis em record.binovar.ai →',
+    webTry: 'Experimentar grátis em grava.binovar.ai →',
     sourceCode: 'Código no GitHub',
   },
   en: {
@@ -137,7 +137,7 @@ window.I18N = {
     version: 'Version',
     webTitle: 'Want more? Binovar Recorder Web', webBadge: 'free to try',
     webList: 'AI summaries with no key, an assistant that answers questions about your meetings, access from your phone and sharing with your team.',
-    webTry: 'Try it free at record.binovar.ai →',
+    webTry: 'Try it free at grava.binovar.ai →',
     sourceCode: 'Code on GitHub',
   },
   he: {
@@ -207,7 +207,7 @@ window.I18N = {
     version: 'גרסה',
     webTitle: 'רוצים יותר? Binovar Recorder Web', webBadge: 'ניסיון חינם',
     webList: 'סיכום AI בלי מפתח, עוזר שעונה על שאלות לגבי הפגישות שלכם, גישה מהנייד ושיתוף עם הצוות.',
-    webTry: 'לנסות בחינם באתר record.binovar.ai ←',
+    webTry: 'לנסות בחינם באתר grava.binovar.ai ←',
     sourceCode: 'הקוד ב-GitHub',
   },
 };
