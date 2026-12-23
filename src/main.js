@@ -210,7 +210,7 @@ function createTray() {
   tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate([
     { label: 'Binovar Recorder', click: showWindow },
     { label: 'binovar.ai', click: () => shell.openExternal('https://binovar.ai') },
-    { label: 'Binovar Recorder Web · record.binovar.ai', click: () => shell.openExternal('https://record.binovar.ai/?utm_source=desktop&utm_medium=tray&utm_campaign=open_core') },
+    { label: 'Binovar Recorder Web · grava.binovar.ai', click: () => shell.openExternal('https://grava.binovar.ai/?utm_source=desktop&utm_medium=tray&utm_campaign=open_core') },
     { type: 'separator' },
     { label: IS_MAC ? 'Quit' : 'Exit', click: () => { quitting = true; app.quit(); } },
   ])));

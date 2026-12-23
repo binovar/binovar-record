@@ -8,7 +8,7 @@
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
   const KEY_URL = 'https://platform.openai.com/api-keys';
-  const WEB_URL = 'https://record.binovar.ai/?utm_source=desktop&utm_medium=app&utm_campaign=open_core';
+  const WEB_URL = 'https://grava.binovar.ai/?utm_source=desktop&utm_medium=app&utm_campaign=open_core';
   const ARC = 704; // circumference of the ring (r = 112)
   const PART_MS = 3 * 60 * 1000;
 
