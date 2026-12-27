@@ -1,5 +1,5 @@
 /*
- * OpenAI calls (transcription + summary). Runs in the main process so the
+ * OpenAI calls (transcription). Runs in the main process so the
  * API key never reaches the page. Uses only the built-in fetch/FormData.
  */
 const fs = require('fs');
@@ -67,28 +67,4 @@ function normLang(l) {
   return LANG_NAMES[l] || l.slice(0, 2);
 }
 
-const OUT_LANG = { pt: 'Brazilian Portuguese', en: 'English', he: 'Hebrew' };
-
-/** Short title, summary and next steps, written in the app's language. */
-async function summarize(key, text, { model, uiLang }) {
-  const clipped = text.length > 120000 ? text.slice(0, 120000) : text;
-  const sys = [
-    'You summarize recordings of meetings, calls and screen recordings.',
-    `Write everything in ${OUT_LANG[uiLang] || 'English'}.`,
-    'Reply with JSON only: {"title": string (max 8 words), "summary": string (3-6 short sentences), "next_steps": string[] (concrete action items agreed, with who and when if said; [] if none)}.',
-    'Do not invent facts that are not in the transcript.',
-  ].join(' ');
-  const r = await call(`${BASE}/chat/completions`, key, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: model || 'gpt-4o-mini',
-      response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: sys }, { role: 'user', content: clipped }],
-    }),
-  });
-  const content = r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content;
-  try { return JSON.parse(content); } catch { return { summary: content || '', next_steps: [] }; }
-}
-
-module.exports = { testKey, transcribe, summarize };
+module.exports = { testKey, transcribe };

@@ -3,14 +3,12 @@
  * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar (https://binovar.ai)
  */
 (function () {
-  const APP_VERSION = 'v.1.2.4';
+  const APP_VERSION = 'v.1.3.0';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#6B5894;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
   const KEY_URL = 'https://platform.openai.com/api-keys';
   const WEB_URL = 'https://grava.binovar.ai/?utm_source=desktop&utm_medium=app&utm_campaign=open_core';
-  const ARC = 704; // circumference of the ring (r = 112)
-  const PART_MS = 3 * 60 * 1000;
 
   const $ = (id) => document.getElementById(id);
   const api = window.rec;
@@ -80,7 +78,9 @@
     document.documentElement.lang = { pt: 'pt-BR', en: 'en', he: 'he' }[lang];
     document.documentElement.dir = L.dir;
     document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.getAttribute('data-t')); });
-    $('sysLabel').textContent = S.platform === 'darwin' ? t('systemMac') : t('system');
+    document.querySelectorAll('[data-title]').forEach((n) => say(n, t(n.getAttribute('data-title'))));
+    say($('sysBtn'), S.platform === 'darwin' ? t('systemMac') : t('system'));
+    greet();
     $('sKey').placeholder = t('apiKeyPh');
     $('sVpsUrl').placeholder = t('vpsUrlPh');
     $('sVpsToken').placeholder = S.hasVpsToken ? '•••••••• (' + t('vpsTokenSaved') + ')' : t('vpsTokenPh');
@@ -90,16 +90,21 @@
     if (view === 'vProc' && procId) api.get(procId).then(renderProc);
   }
 
+  // the round buttons have no words: their name is a tooltip, also for screen readers
+  const say = (n, x) => { n.title = x; n.setAttribute('aria-label', x); };
+  function greet() { const h = new Date().getHours(); $('greet').textContent = t(h >= 5 && h < 12 ? 'hiM' : h >= 12 && h < 18 ? 'hiA' : 'hiE'); }
+
   /* ───────── navigation ───────── */
   function show(v) {
     view = v;
+    if (v === 'vHome') greet();
     document.querySelectorAll('.view').forEach((n) => n.classList.toggle('on', n.id === v));
     $('menu').classList.remove('on');
     if (v !== 'vDetail') { const p = $('player'); if (!p.paused) p.pause(); }
   }
   document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show('vHome')));
-  $('bGear').onclick = $('bGear2').onclick = () => { fillSettings(); show('vSettings'); };
-  $('bAll').onclick = $('bSeeAll').onclick = () => show('vAll');
+  $('bGear').onclick = () => { fillSettings(); show('vSettings'); };
+  $('bSeeAll').onclick = () => show('vAll');
   $('bMin').onclick = () => api.win.minimize();
   $('bClose').onclick = () => api.win.close();
 
@@ -112,9 +117,9 @@
 
   /* ───────── sources ───────── */
   function renderChips() {
-    document.querySelectorAll('.chip[data-src]').forEach((c) => c.classList.toggle('on', !!(S.sources || {})[c.dataset.src]));
+    document.querySelectorAll('.rb[data-src]').forEach((c) => { const on = !!(S.sources || {})[c.dataset.src]; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
   }
-  document.querySelectorAll('.chip[data-src]').forEach((c) => c.addEventListener('click', async () => {
+  document.querySelectorAll('.rb[data-src]').forEach((c) => c.addEventListener('click', async () => {
     const src = { ...(S.sources || {}) };
     src[c.dataset.src] = !src[c.dataset.src];
     S = await api.settings.set({ sources: src });
@@ -129,9 +134,9 @@
     if (m.status === 'needs-key') return el('span', 'badge w', t('needsKey'));
     return el('span', 'badge w', t('processing'));
   }
-  function itemNode(m, i) {
+  function itemNode(m) {
     const it = el('div', 'item');
-    const th = el('div', 'thumb t' + ((i % 4) + 1));
+    const th = el('div', 'thumb' + (m.sources && m.sources.screen ? ' scr' : ''));
     th.appendChild(icon(m.sources && m.sources.screen ? 'scr' : 'spk'));
     const meta = el('div', 'meta');
     const tb = el('b', null, titleOf(m)); tb.dir = 'auto'; meta.appendChild(tb);
@@ -146,11 +151,11 @@
     const rc = $('recent'); rc.replaceChildren();
     const recent = history.slice(0, 2);
     if (!recent.length) rc.appendChild(el('div', 'emptymsg', t('empty')));
-    recent.forEach((m, i) => rc.appendChild(itemNode(m, i)));
+    recent.forEach((m) => rc.appendChild(itemNode(m)));
     $('bSeeAll').style.visibility = history.length > 2 ? 'visible' : 'hidden';
     const al = $('allList'); al.replaceChildren();
     if (!history.length) al.appendChild(el('div', 'emptymsg', t('empty')));
-    history.forEach((m, i) => al.appendChild(itemNode(m, i)));
+    history.forEach((m) => al.appendChild(itemNode(m)));
   }
   async function refreshList() { history = await api.list(); renderLists(); }
 
@@ -161,7 +166,7 @@
     h.replaceChildren();
     const st = el('span', null, '● ' + (recorder.state === 'paused' ? t('paused') : t('recording')));
     st.style.color = recorder.state === 'paused' ? '#7A5416' : '#A93E30';
-    h.append(st, document.createTextNode(' · ' + t('part') + ' ' + Math.max(1, recorder.part()) + ' · ' + t('ringHint')));
+    h.append(st);
   }
 
   async function startRecording() {
@@ -210,11 +215,8 @@
     $('idleBox').style.display = 'none';
     $('recentBox').style.display = 'none';
     $('recBox').style.display = '';
-    $('mMic').style.display = sources.mic ? '' : 'none';
-    $('mSys').style.display = sources.system ? '' : 'none';
-    $('disc').classList.remove('idle', 'paused');
-    $('discMic').style.display = 'none';
-    $('wave').style.display = '';
+    $('greet').style.display = 'none';
+    sound.start(sources);
     $('bGear').style.visibility = 'hidden';
     setHint();
     loop();
@@ -224,35 +226,23 @@
     $('idleBox').style.display = '';
     $('recentBox').style.display = '';
     $('recBox').style.display = 'none';
-    $('disc').classList.add('idle');
-    $('discMic').style.display = '';
-    $('wave').style.display = 'none';
+    $('greet').style.display = '';
     $('time').textContent = '00:00';
-    $('arc').style.strokeDashoffset = ARC;
+    sound.stop();
     $('bGear').style.visibility = '';
-    $('pauseIcon').setAttribute('href', '#pause');
+    setPaused(false);
     setHint();
   }
+  function setPaused(on) { $('pauseIcon').setAttribute('href', on ? '#play' : '#pause'); say($('bPause'), t(on ? 'recResume' : 'recPause')); }
 
   let lastTick = '';
-  let lastPart = 0;
   function loop() {
     if (!recorder || recorder.state === 'idle') return;
     const ms = recorder.elapsed();
     const label = fmt(ms);
     $('time').textContent = label;
-    const pm = window.BINOVAR_PART_MS || PART_MS;
-    $('arc').style.strokeDashoffset = ARC - ARC * ((ms % pm) / pm);
-    const lv = recorder.levels();
-    $('mMic').querySelector('u').style.width = Math.round(lv.mic * 100) + '%';
-    $('mSys').querySelector('u').style.width = Math.round(lv.sys * 100) + '%';
-    const bars = $('wave').children;
-    for (let i = 0; i < bars.length; i++) {
-      const v = recorder.state === 'paused' ? 0.12 : Math.max(0.12, lv.bars[i] || 0);
-      bars[i].style.height = Math.round(10 + v * 60) + 'px';
-    }
+    if (awake) sound.hear(recorder.levels(), recorder.state === 'paused');
     if (label !== lastTick) { lastTick = label; api.tick((recorder.state === 'paused' ? '❚❚ ' : '● ') + label); }
-    if (recorder.part() !== lastPart) { lastPart = recorder.part(); setHint(); }
     raf = requestAnimationFrame(loop);
   }
 
@@ -277,13 +267,14 @@
   $('bStop').onclick = stopRecording;
   $('bPause').onclick = () => {
     if (!recorder) return;
-    if (recorder.state === 'recording') { recorder.pause(); $('pauseIcon').setAttribute('href', '#play'); $('disc').classList.add('paused'); }
-    else { recorder.resume(); $('pauseIcon').setAttribute('href', '#pause'); $('disc').classList.remove('paused'); }
+    if (recorder.state === 'recording') { recorder.pause(); setPaused(true); }
+    else { recorder.resume(); setPaused(false); }
     setHint();
   };
   $('bMark').onclick = () => {
     if (!recorder) return;
     markers.push(Math.round(recorder.elapsed()));
+    sound.flag();
     $('bMark').classList.add('on'); setTimeout(() => $('bMark').classList.remove('on'), 600);
     toast(t('marked') + ' · ' + fmt(recorder.elapsed()));
   };
@@ -297,34 +288,19 @@
     const total = Math.max(parts.length, 1);
     const lp = live[m.id];
     const partial = lp && lp.kind === 'part' && parts.some((p) => p.idx === lp.idx && p.status === 'transcribing') ? lp.p : 0;
-    let pct = Math.round(((done + partial) / total) * (m.step === 'summary' ? 100 : 92));
-    if (m.status === 'done') pct = 100;
-    $('procPct').textContent = pct + '%';
-    $('procArc').style.strokeDashoffset = ARC - ARC * (pct / 100);
+    const pct = m.status === 'done' ? 100 : Math.round(((done + partial) / total) * 98);
+    procLevel(pct);
     $('procTitle').textContent = titleOf(m);
-    $('procSub').textContent = fmt(m.durationMs || 0) + ' ' + t('ofAudio') + ' · ' + parts.length + ' ' + t('parts');
 
-    const bar = $('procParts'); bar.replaceChildren();
-    parts.forEach((p) => bar.appendChild(el('i', p.status === 'done' ? 'ok' : p.status === 'transcribing' ? 'now' : '')));
-
-    const steps = $('procSteps'); steps.replaceChildren();
-    const step = (cls, text) => {
-      const s = el('div', 'step ' + cls);
-      const d = el('span', 'd');
-      if (cls === 'ok') d.appendChild(icon('chk'));
-      if (cls === 'err') d.appendChild(icon('alert'));
-      s.append(d, el('span', null, text));
-      steps.appendChild(s);
-    };
-    step('ok', t('stepSaved'));
+    // one quiet line: what happens now and how far it is
     const isLocal = (m.engine || S.engineResolved) === 'local';
-    if (m.step === 'model') step('now', t('stepModel', { p: Math.round(((lp && lp.kind === 'model') ? lp.p : 0) * 100) }));
-    const failed = parts.some((p) => p.status === 'error');
-    const allDone = done === parts.length && parts.length > 0;
+    const failed = m.status === 'error' || parts.some((p) => p.status === 'error');
     const cur = parts.find((p) => p.status === 'transcribing');
-    step(failed ? 'err' : allDone ? 'ok' : 'now', failed ? t('partsFailed') : allDone ? t('stepTranscribeDone') : t(isLocal ? 'stepLocal' : 'stepTranscribe', { a: cur ? cur.idx + 1 : Math.min(done + 1, total), b: parts.length || 1 }) + (isLocal && partial ? ' · ' + Math.round(partial * 100) + '%' : ''));
-    if (S.summary && S.hasApiKey) step(m.summary ? 'ok' : m.step === 'summary' ? 'now' : '', t('stepSummary'));
-    if (S.vpsUrl) step(m.upload && m.upload.status === 'done' ? 'ok' : m.upload && m.upload.status === 'uploading' ? 'now' : '', t('stepUpload'));
+    const waits = m.status === 'needs-key';
+    $('procText').textContent = waits || failed ? '' : m.status === 'done' ? t('transcribed')
+      : m.step === 'model' ? t('stepModel', { p: Math.round(((lp && lp.kind === 'model') ? lp.p : 0) * 100) })
+      : t(isLocal ? 'stepLocal' : 'stepTranscribe', { a: cur ? cur.idx + 1 : Math.min(done + 1, total), b: total });
+    $('procPct').style.display = waits || failed || m.step === 'model' ? 'none' : '';
 
     const nt = $('procNotice'); nt.replaceChildren();
     if (m.status === 'needs-key') nt.appendChild(notice(t('needKeyTitle'), t('needKeyText'), t('goSettings'), () => { fillSettings(); show('vSettings'); }));
@@ -342,13 +318,11 @@
   }
 
   /* ───────── transcript ───────── */
-  let tab = 'tx';
   let playlist = [];     // [{url, startMs, durationMs}]
   let playIdx = 0;
 
   async function openDetail(m) {
     detail = m;
-    tab = 'tx';
     await renderDetail(m);
     await loadPlaylist(m);
     show('vDetail');
@@ -356,14 +330,9 @@
 
   function renderDetail(m) {
     $('dTitle').textContent = titleOf(m);
-    $('dTitle').dir = 'auto'; $('mTitle').dir = 'auto'; $('procTitle').dir = 'auto';
+    $('dTitle').dir = 'auto'; $('procTitle').dir = 'auto';
     $('dTitle').contentEditable = 'false';
     $('dSub').textContent = dateLabel(m.createdAt) + ' · ' + fmt(m.durationMs || 0) + langLabel(m);
-    $('mTitle').textContent = titleOf(m);
-    document.querySelectorAll('#tabs span').forEach((s) => s.classList.toggle('on', s.dataset.tab === tab));
-    $('pTx').classList.toggle('on', tab === 'tx');
-    $('pSum').classList.toggle('on', tab === 'sum');
-    $('pNext').classList.toggle('on', tab === 'next');
 
     const n = $('dNotice'); n.replaceChildren();
     if (m.engine === 'local' && m.localWorkMs && m.durationMs && m.localWorkMs > m.durationMs && (S.engineResolved === 'local')) {
@@ -389,26 +358,17 @@
       tx.appendChild(row);
     });
 
-    const sum = $('pSum'); sum.replaceChildren();
-    if (m.summary) { const d = el('div', 'sumtxt', m.summary); d.dir = 'auto'; sum.appendChild(d); }
-    else sum.appendChild(el('div', 'muted', m.summaryError || (!S.hasApiKey ? t('summaryNeedsKey') : S.summary ? (m.status === 'done' ? t('noSummary') : t('processing') + '…') : t('noSummary'))));
-
-    const nx = $('pNext'); nx.replaceChildren();
-    if (m.nextSteps && m.nextSteps.length) { const ul = el('ul', 'next'); m.nextSteps.forEach((x) => { const li = el('li', null, x); li.dir = 'auto'; ul.appendChild(li); }); nx.appendChild(ul); }
-    else nx.appendChild(el('div', 'muted', m.summary ? t('noNext') : (!S.hasApiKey ? t('summaryNeedsKey') : S.summary ? '' : t('noSummary'))));
-
+    drawTrack();
     updateUploadBtn(m);
     $('menu').querySelector('[data-act=screen]').style.display = m.screenFile ? '' : 'none';
     $('menu').querySelector('[data-act=retry]').style.display = m.status === 'error' ? '' : 'none';
   }
   function updateUploadBtn(m) {
-    const b = $('bUpload'), lb = $('uploadLabel');
+    const b = $('bUpload'), st = m.upload && m.upload.status;
     b.style.display = S.vpsUrl ? '' : 'none';
-    b.removeAttribute('disabled');
-    const u = m.upload;
-    if (u && u.status === 'uploading') { lb.textContent = t('uploading'); b.setAttribute('disabled', ''); }
-    else if (u && u.status === 'done') lb.textContent = t('uploaded');
-    else lb.textContent = t('upload');
+    b.toggleAttribute('disabled', st === 'uploading');
+    b.classList.toggle('done', st === 'done');
+    say(b, t(st === 'uploading' ? 'uploading' : st === 'done' ? 'uploaded' : 'upload'));
   }
   function langLabel(m) {
     const set = [...new Set((m.segments || []).map((x) => x.lang).filter(Boolean))];
@@ -417,15 +377,11 @@
   }
   const langName = (c) => ({ pt: 'Português', en: 'English', he: 'עברית', es: 'Español', fr: 'Français' })[c] || c;
 
-  document.querySelectorAll('#tabs span').forEach((s) => s.addEventListener('click', () => { tab = s.dataset.tab; renderDetail(detail); }));
-
   function transcriptTxt(m) {
     return (m.segments || []).map((s) => '[' + fmt(s.start) + '] ' + s.text).join('\n');
   }
   function fullTxt(m) {
     let out = titleOf(m) + '\n' + dateLabel(m.createdAt) + ' · ' + fmt(m.durationMs || 0) + '\n\n';
-    if (m.summary) out += t('tabSummary') + '\n' + m.summary + '\n\n';
-    if (m.nextSteps && m.nextSteps.length) out += t('tabNext') + '\n' + m.nextSteps.map((x) => '- ' + x).join('\n') + '\n\n';
     out += t('tabTranscript') + '\n' + transcriptTxt(m) + '\n\nBinovar Recorder · binovar.ai\n';
     return out;
   }
@@ -435,14 +391,12 @@
   }
 
   $('bCopy').onclick = async () => {
-    const m = detail;
-    const text = tab === 'sum' ? (m.summary || '') : tab === 'next' ? (m.nextSteps || []).map((x) => '- ' + x).join('\n') : transcriptTxt(m);
-    await api.copy(text);
+    await api.copy(transcriptTxt(detail));
     toast(t('copied'));
   };
   $('bExport').onclick = () => api.exportFile(detail.id, 'txt', fullTxt(detail));
   $('bUpload').onclick = async () => {
-    $('uploadLabel').textContent = t('uploading'); $('bUpload').setAttribute('disabled', '');
+    $('bUpload').setAttribute('disabled', ''); toast(t('uploading'));
     const r = await api.upload(detail.id);
     if (r.ok) toast(t('uploaded')); else toast(t('uploadFail') + ': ' + r.error, { err: true, ms: 6000 });
   };
@@ -498,10 +452,23 @@
   player.addEventListener('timeupdate', updatePlayer);
   player.addEventListener('play', updatePlayer);
   player.addEventListener('pause', updatePlayer);
+  // the track is a line of sound: tall where someone speaks, flat where nobody does
+  const TRACK = 40;
+  for (let i = 0; i < TRACK; i++) $('scrub').appendChild(el('i'));
+  function drawTrack() {
+    const segs = (detail && detail.segments) || [], tot = totalMs() || 1;
+    [...$('scrub').children].forEach((e, i) => {
+      const at = ((i + 0.5) / TRACK) * tot, g = segs.find((x) => at >= x.start && at < x.end);
+      const grain = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+      const pace = g ? Math.min(1, g.text.length / Math.max(1, (g.end - g.start) / 1000) / 16) : 0;
+      e.style.height = (g ? 22 + 78 * (0.35 + 0.65 * pace) * (0.5 + 0.5 * grain) : 10) + '%';
+    });
+  }
   function updatePlayer() {
     const now = nowMs(), tot = totalMs();
-    $('mTime').textContent = fmt(now) + ' / ' + fmt(tot);
-    $('mProg').style.width = (tot ? Math.min(100, (now / tot) * 100) : 0) + '%';
+    $('mTime').textContent = fmt(now || tot);
+    const f = tot ? now / tot : 0;
+    [...$('scrub').children].forEach((e, i) => e.classList.toggle('on', now > 0 && (i + 0.5) / TRACK <= f));
     $('playIcon').setAttribute('href', player.paused ? '#play' : '#pause');
     // highlight the current line
     if (view !== 'vDetail' || player.paused) return;
@@ -531,14 +498,12 @@
     if (S.hasApiKey) { ks.append(icon('chk'), document.createTextNode(t('valid'))); ks.querySelector('svg').style.cssText = 'width:12px;height:12px;stroke-width:3'; }
     seg2('sUiLang', lang);
     seg2('sSpeech', S.speechLang || 'auto');
-    $('sSummary').classList.toggle('on', !!S.summary);
     $('sFolder').textContent = S.recordingsDirResolved || '';
     $('sVpsUrl').value = S.vpsUrl || '';
     $('sVpsToken').value = '';
     $('sVpsToken').placeholder = S.hasVpsToken ? '•••••••• (' + t('vpsTokenSaved') + ')' : t('vpsTokenPh');
     $('sVpsAuto').classList.toggle('on', !!S.vpsAutoUpload);
     $('sModelT').value = S.transcribeModel || 'whisper-1';
-    $('sModelS').value = S.summaryModel || 'gpt-4o-mini';
     $('sVersion').textContent = APP_VERSION;
     const eng = S.engineResolved || 'local';
     seg2('sEngine', eng);
@@ -546,7 +511,6 @@
     $('localBox').style.display = eng === 'local' ? '' : 'none';
     seg2('sModel', S.localModel || 'light');
     renderModelState();
-    $('summaryHelp').style.display = S.hasApiKey ? 'none' : '';
     $('sDetect').classList.toggle('on', S.detectMeetings !== false);
     const hv = (S.hardware && S.hardware.verdict) || 'ok';
     $('hwBox').className = 'hw ' + hv;
@@ -647,14 +611,12 @@
   });
   $('sUiLang').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ uiLang: v }); applyLang(); fillSettings(); });
   $('sSpeech').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ speechLang: v }); seg2('sSpeech', v); });
-  $('sSummary').onclick = async () => { S = await api.settings.set({ summary: !S.summary }); fillSettings(); };
   $('sDetect').onclick = async () => { S = await api.settings.set({ detectMeetings: S.detectMeetings === false }); fillSettings(); };
   $('sVpsAuto').onclick = async () => { S = await api.settings.set({ vpsAutoUpload: !S.vpsAutoUpload }); fillSettings(); };
   $('sFolderBtn').onclick = async () => { S = await api.settings.pickDir(); fillSettings(); refreshList(); };
   $('sVpsUrl').addEventListener('change', async () => { S = await api.settings.set({ vpsUrl: $('sVpsUrl').value.trim() }); });
   $('sVpsToken').addEventListener('change', async () => { const v = $('sVpsToken').value.trim(); if (!v) return; S = await api.settings.set({ vpsToken: v }); fillSettings(); });
   $('sModelT').addEventListener('change', async () => { S = await api.settings.set({ transcribeModel: $('sModelT').value.trim() || 'whisper-1' }); });
-  $('sModelS').addEventListener('change', async () => { S = await api.settings.set({ summaryModel: $('sModelS').value.trim() || 'gpt-4o-mini' }); });
   $('sVpsTest').onclick = async () => {
     const url = $('sVpsUrl').value.trim();
     const tok = $('sVpsToken').value.trim();
@@ -698,6 +660,70 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && view !== 'vHome' && !e.target.isContentEditable) show('vHome');
   });
+
+  /* ───────── the drop, and the sound that leaves it to both sides ───────── */
+  let awake = true; // false while the window is hidden: a recording goes on, the drawings rest
+  api.on('win:visible', (on) => { awake = on; document.body.classList.toggle('asleep', !on); });
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const sound = (() => {
+    const cv = $('sound'), g = cv.getContext('2d'), H = 200, STEP = 50, PX = 4;
+    const RGB = { mic: '63,151,156', sys: '142,120,176' };
+    let hist = null, now = null, paused = false, clock = 0, base = 0, flags = [], last = 0;
+    // at rest: a quiet line of bars
+    const quiet = (W, R, ms) => {
+      const time = calm.matches ? 3 : ms / 1000, n = Math.floor((W / 2 - R) / 7); g.fillStyle = '#263A1C';
+      for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
+        const y = Math.max(3, GravaVoice(time * 0.8 - i * 0.045, 9)[4] * 60 * (1 - (i / n) * 0.55));
+        g.globalAlpha = 0.46 * (1 - Math.pow(i / n, 2) * 0.85); g.fillRect(W / 2 + side * (R + i * 7) - 1, (H - y) / 2, 2, y);
+      }
+      g.globalAlpha = 1;
+    };
+    // while recording: what is heard now is beside the drop and travels outwards as it gets older. Microphone in aqua, computer in lilac
+    const live = (W, R, dt) => {
+      if (!paused) clock += dt;
+      while (clock - base >= STEP) { base += STEP; for (const k in hist) { const h = hist[k]; h.unshift((h[0] || 0) * 0.72 + Math.pow((now && now[k]) || 0, 0.75) * 0.28); h.length = Math.min(h.length, 120); } }
+      const f = (clock - base) / STEP, len = W / 2 - R;
+      const at = (h, x) => { const i = x / PX - f + 1, a = Math.max(0, Math.floor(i)), u = Math.max(0, i) - a; return (h[a] || 0) * (1 - u) + (h[a + 1] || 0) * u; };
+      flags = flags.filter((m) => ((clock - m) / STEP) * PX < len);
+      for (const side of [-1, 1]) {
+        const x0 = W / 2 + side * R;
+        for (const k in hist) GravaRibbon(g, { from: [x0, H / 2], to: [x0 + side * len, H / 2], side, rgb: RGB[k], fade: [[0, 0.8], [0.55, 0.5], [1, 0]], lines: 12, amp: H * 0.42, step: 4, t: clock / 1000, ph: k === 'sys' ? 1.9 : 0, at: (x) => at(hist[k], x) });
+        for (const m of flags) { const x = ((clock - m) / STEP) * PX; g.globalAlpha = 1 - x / len; g.fillStyle = '#8E78B0'; g.fillRect(x0 + side * x - 0.75, H / 2 - 30, 1.5, 60); g.beginPath(); g.arc(x0 + side * x, H / 2 - 34, 4, 0, 7); g.fill(); g.globalAlpha = 1; }
+      }
+    };
+    const draw = (ms) => {
+      requestAnimationFrame(draw);
+      const dt = ms - last;
+      if (dt < (hist ? 30 : 50) || !awake || view !== 'vHome') return; last = ms;
+      const W = cv.clientWidth, d = Math.min(2, devicePixelRatio || 1); if (!W) return;
+      if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = H * d; }
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      const R = $('homeOrb').offsetWidth / 2;
+      if (hist) live(W, R - 8, Math.min(dt, 200)); else quiet(W, R + 8, ms);
+    };
+    requestAnimationFrame(draw);
+    return {
+      start(src) { hist = {}; if (src.mic) hist.mic = []; if (src.system) hist.sys = []; clock = base = 0; flags = []; paused = false; now = null; },
+      stop() { hist = now = null; },
+      hear(lv, p) { now = lv; paused = p; },
+      flag() { flags.push(clock); },
+      bands() { return !hist || !now ? null : GravaBands(paused ? [0.05, 0.05, 0.05] : now.bars.map((v) => Math.max(0, v - 0.13))).map((x, i) => Math.min(1, x * [1.25, 1.5, 1.9][i])); },
+    };
+  })();
+  GravaOrb($('homeOrb'), { bands: sound.bands });
+
+  // a ring of sound bars that closes as the transcription advances
+  const ring = [];
+  for (let i = 0; i < 90; i++) {
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('y1', -86); l.setAttribute('y2', -91 - 6 * Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1)); l.setAttribute('transform', 'rotate(' + i * 4 + ')');
+    $('procRing').appendChild(l); ring.push(l);
+  }
+  function procLevel(pct) {
+    $('procPct').textContent = pct + '%';
+    ring.forEach((l, i) => l.classList.toggle('on', i < pct * 0.9));
+  }
+  GravaOrb($('procOrb'));
 
   /* ───────── boot ───────── */
   (async function boot() {

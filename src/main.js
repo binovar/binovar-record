@@ -37,7 +37,6 @@ const settingsFile = () => path.join(dataDir(), 'settings.json');
 const DEFAULT_SETTINGS = {
   uiLang: null,            // 'pt' | 'en' | 'he'; null = follow the system
   speechLang: 'auto',      // 'auto' | 'pt' | 'en' | 'he' | ...
-  summary: true,
   sources: { mic: true, system: true, screen: false },
   vpsUrl: '',
   vpsAutoUpload: false,
@@ -45,7 +44,6 @@ const DEFAULT_SETTINGS = {
   engine: null,            // 'local' | 'openai'; null = OpenAI if there is a key, else local
   localModel: 'light',     // 'light' | 'best'
   transcribeModel: 'whisper-1',
-  summaryModel: 'gpt-4o-mini',
   recordingsDir: null,     // null = Documents/Binovar Recorder
   apiKeyEnc: null,         // encrypted with the OS keychain (safeStorage)
   vpsTokenEnc: null,
@@ -156,6 +154,9 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
+  // the page keeps running while hidden (recording), so it is told when to rest its drawings
+  for (const ev of ['show', 'restore']) win.on(ev, () => send('win:visible', true));
+  for (const ev of ['hide', 'minimize']) win.on(ev, () => send('win:visible', false));
   win.on('close', (e) => {
     if (!quitting) { e.preventDefault(); win.hide(); }
   });
@@ -272,7 +273,7 @@ ipcMain.handle('settings:get', () => publicSettings());
 ipcMain.handle('settings:set', (e, patch) => {
   const s = readSettings();
   const next = { ...s };
-  for (const k of ['uiLang', 'speechLang', 'summary', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'summaryModel', 'engine', 'localModel', 'detectMeetings']) {
+  for (const k of ['uiLang', 'speechLang', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'engine', 'localModel', 'detectMeetings']) {
     if (k in patch) next[k] = patch[k];
   }
   if ('apiKey' in patch) next.apiKeyEnc = encrypt(String(patch.apiKey || '').trim());
@@ -341,8 +342,6 @@ ipcMain.handle('rec:create', async (e, info) => {
     markers: [],
     segments: [],
     language: null,
-    summary: null,
-    nextSteps: null,
     upload: null,
   };
   await writeMeta(meta);
@@ -400,7 +399,6 @@ ipcMain.handle('rec:retry', async (e, id) => {
   await updateMeta(id, (m) => {
     m.parts.forEach((p) => { if (p.status === 'error') { p.status = 'saved'; p.error = null; } });
     if (m.status === 'error') { m.status = 'processing'; m.error = null; }
-    if (m.summaryError) m.summaryError = null;
   });
   queueTranscription(id);
   return readMeta(id);
@@ -599,32 +597,11 @@ async function processRecording(id) {
     return;
   }
 
-  // 2) title + summary + next steps
-  if (s.summary && key && m.segments.length && !m.summary) {
-    await updateMeta(id, (x) => { x.step = 'summary'; });
-    try {
-      const fullText = m.segments.map((sg) => sg.text).join(' ');
-      const r = await api.summarize(key, fullText, { model: s.summaryModel, uiLang: uiLangFor(s), language: m.language });
-      await updateMeta(id, (x) => {
-        x.summary = r.summary || '';
-        x.nextSteps = Array.isArray(r.next_steps) ? r.next_steps : [];
-        if (!x.title && r.title) x.title = r.title;
-      });
-    } catch (err) {
-      await updateMeta(id, (x) => { x.summaryError = String(err.message || err); });
-    }
-  }
   await updateMeta(id, (x) => { x.status = 'done'; x.step = null; });
 
-  // 3) optional upload to the user's own server
+  // 2) optional upload to the user's own server
   if (s.vpsAutoUpload && s.vpsUrl) await runUpload(id);
   notify(id, 'done');
-}
-
-function uiLangFor(s) {
-  if (s.uiLang) return s.uiLang;
-  const l = (app.getLocale() || 'en').slice(0, 2);
-  return ['pt', 'he', 'en'].includes(l) ? l : (l === 'iw' ? 'he' : 'en');
 }
 
 async function runUpload(id) {

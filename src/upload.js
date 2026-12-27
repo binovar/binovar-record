@@ -4,7 +4,7 @@
  *
  *   POST <url>   Authorization: Bearer <token>   multipart/form-data
  *     id, title, created_at, duration_ms, language
- *     meta           recording.json (transcript, summary, next steps…)
+ *     meta           recording.json (transcript, markers…)
  *     transcript     transcript.txt
  *     audio[]        the audio parts, in order
  *     screen         screen.webm (only if the screen was recorded)

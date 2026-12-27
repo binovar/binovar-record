@@ -18,7 +18,6 @@
   <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></symbol>
   <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
-  <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h8M19 15v6l3-2"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
   <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
   <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
@@ -32,7 +31,7 @@
   <div class="bar">
     <div class="brand"><img src="grava-mark.svg" alt="">GRAVA <span data-t="tagline"></span></div>
     <div class="wc">
-      <button id="bGear" title=""><svg class="ic"><use href="#gear"/></svg></button>
+      <button id="bGear" data-title="settings"><svg class="ic"><use href="#gear"/></svg></button>
       <button id="bMin"><svg class="ic"><use href="#min"/></svg></button>
       <button id="bClose"><svg class="ic"><use href="#x"/></svg></button>
     </div>
@@ -40,84 +39,62 @@
 
   <!-- 1. home / 2. recording (same view, different state) -->
   <section class="view on" id="vHome">
-    <div class="ringwrap">
-      <div class="glass"></div>
-      <svg class="arc" viewBox="0 0 250 250">
-        <circle cx="125" cy="125" r="112" fill="none" stroke="rgba(38,58,28,.1)" stroke-width="3"/>
-        <circle id="arc" cx="125" cy="125" r="112" fill="none" stroke="url(#g1)" stroke-width="4" stroke-linecap="round" stroke-dasharray="704" stroke-dashoffset="704" transform="rotate(-90 125 125)"/>
-        <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#5FB3B7"/><stop offset="1" stop-color="#A996C4"/></linearGradient></defs>
-      </svg>
-      <div class="disc idle" id="disc">
-        <svg class="ic" id="discMic" style="width:54px;height:54px;color:rgba(38,58,28,.85);stroke-width:1.4"><use href="#mic"/></svg>
-        <div class="wave" id="wave" style="display:none"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      </div>
-    </div>
-    <div class="bigtime" id="time">00:00</div>
+    <div class="ringwrap" id="homeOrb"><canvas class="sound" id="sound" aria-hidden="true"></canvas><div class="flat"></div></div>
+    <div class="greet" id="greet"></div>
     <div class="hint" id="hint"></div>
 
-    <div id="idleBox">
-      <div class="chips">
-        <span class="chip" data-src="mic"><svg class="ic"><use href="#mic"/></svg><span data-t="mic"></span></span>
-        <span class="chip" data-src="system"><svg class="ic"><use href="#spk"/></svg><span id="sysLabel" data-t="system"></span></span>
-        <span class="chip" data-src="screen"><svg class="ic"><use href="#scr"/></svg><span data-t="screen"></span></span>
-      </div>
-      <div class="ctrls">
-        <button class="side" id="bAll"><svg class="ic flipx"><use href="#list"/></svg></button>
-        <button class="rec" id="bRec"><i></i></button>
-        <button class="side" id="bGear2"><svg class="ic"><use href="#gear"/></svg></button>
-      </div>
+    <div class="round" id="idleBox">
+      <button class="rb" data-src="mic" data-title="mic"><svg class="ic"><use href="#mic"/></svg></button>
+      <button class="rb" data-src="system" id="sysBtn"><svg class="ic"><use href="#spk"/></svg></button>
+      <button class="rb" data-src="screen" data-title="screen"><svg class="ic"><use href="#scr"/></svg></button>
+      <button class="rb rec" id="bRec" data-title="recGo"><i></i></button>
     </div>
 
     <div id="recBox" style="display:none">
-      <div class="meters">
-        <div class="meter" id="mMic"><span>🎙 <span data-t="meterMic"></span></span><div class="b"><u></u></div></div>
-        <div class="meter" id="mSys"><span>🔊 <span data-t="meterSys"></span></span><div class="b"><u></u></div></div>
+      <div class="bigtime" id="time">00:00</div>
+      <div class="round">
+        <button class="rb" id="bPause" data-title="recPause"><svg class="ic"><use id="pauseIcon" href="#pause"/></svg></button>
+        <button class="rb" id="bMark" data-title="recMark"><svg class="ic"><use href="#flag"/></svg></button>
+        <button class="rb rec stop" id="bStop" data-title="recStop"><i></i></button>
       </div>
-      <div class="ctrls" style="margin-top:26px">
-        <button class="side" id="bPause"><svg class="ic"><use id="pauseIcon" href="#pause"/></svg></button>
-        <button class="rec stop" id="bStop"><i></i></button>
-        <button class="side" id="bMark"><svg class="ic"><use href="#flag"/></svg></button>
-      </div>
-      <div class="hint" style="margin-top:10px" data-t="ctrlHint"></div>
     </div>
 
-    <div class="list" id="recentBox" style="margin-top:22px">
+    <div class="card list" id="recentBox">
       <div class="lh"><span data-t="recent"></span><button id="bSeeAll" data-t="seeAll"></button></div>
       <div class="items" id="recent"></div>
-    </div>
-    <div class="credit" style="margin-top:auto"><span data-t="credit"></span> <b>binovar.ai</b></div>
-  </section>
-
-  <!-- all recordings -->
-  <section class="view" id="vAll">
-    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
-    <div class="title"><h2 data-t="all"></h2></div>
-    <div class="list" style="margin-top:12px;flex:1">
-      <div class="items" id="allList" style="flex:1"></div>
     </div>
     <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
   </section>
 
-  <!-- 3. processing -->
+  <!-- all recordings -->
+  <section class="view" id="vAll">
+    <div class="top"><button data-back data-title="back"><svg class="ic flipx"><use href="#back"/></svg></button></div>
+    <div class="title"><h2 data-t="all"></h2></div>
+    <div class="card list full"><div class="items" id="allList"></div></div>
+    <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
+  </section>
+
+  <!-- 3. transcribing: the drop is the loader, a ring of sound bars closes around it -->
   <section class="view" id="vProc">
-    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
-    <div class="ringwrap" style="margin-top:4px">
-      <div class="glass"></div>
-      <svg class="arc" viewBox="0 0 250 250"><circle cx="125" cy="125" r="112" fill="none" stroke="rgba(38,58,28,.1)" stroke-width="3"/>
-        <circle id="procArc" cx="125" cy="125" r="112" fill="none" stroke="#5FB3B7" stroke-width="4" stroke-linecap="round" stroke-dasharray="704" stroke-dashoffset="704" transform="rotate(-90 125 125)" style="transition:stroke-dashoffset .6s"/></svg>
-      <div class="disc" style="flex-direction:column"><div id="procPct" style="font-size:40px;font-weight:300">0%</div><div style="font-size:12px;opacity:.75" data-t="transcribing"></div></div>
-    </div>
-    <div class="title" style="text-align:center;padding-top:18px"><h2 style="font-size:20px" id="procTitle"></h2><p id="procSub"></p></div>
-    <div class="parts" id="procParts"></div>
-    <div class="steps" id="procSteps"></div>
+    <div class="top"><button data-back data-title="back"><svg class="ic flipx"><use href="#back"/></svg></button></div>
+    <div class="ringwrap" id="procOrb"><div class="flat"></div>
+      <svg class="ring" id="procRing" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div>
+    <h2 class="procTitle" id="procTitle"></h2>
+    <div class="procLine"><span id="procText"></span> <b id="procPct">0%</b></div>
     <div id="procNotice"></div>
-    <div class="hint" style="margin-top:auto;padding:0 30px" data-t="canMinimize"></div>
+    <div class="hint" data-t="canMinimize"></div>
     <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
   </section>
 
   <!-- 4. transcript -->
   <section class="view" id="vDetail">
-    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><button id="bMenu"><svg class="ic"><use href="#dots"/></svg></button></div>
+    <div class="top"><button data-back data-title="back"><svg class="ic flipx"><use href="#back"/></svg></button>
+      <span class="tools">
+        <button id="bUpload" data-title="upload"><svg class="ic"><use href="#up"/></svg></button>
+        <button id="bCopy" data-title="copy"><svg class="ic"><use href="#copy"/></svg></button>
+        <button id="bExport" data-title="exportTxt"><svg class="ic"><use href="#dl"/></svg></button>
+        <button id="bMenu" data-title="more"><svg class="ic"><use href="#dots"/></svg></button>
+      </span></div>
     <div class="menu" id="menu">
       <button data-act="rename" data-t="rename"></button>
       <button data-act="txt" data-t="exportTxt"></button>
@@ -129,65 +106,60 @@
     </div>
     <div class="title"><h2 id="dTitle"></h2><p id="dSub"></p></div>
     <div id="dNotice"></div>
-    <div class="tabs" id="tabs"><span class="on" data-tab="tx" data-t="tabTranscript"></span><span data-tab="sum" data-t="tabSummary"></span><span data-tab="next" data-t="tabNext"></span></div>
-    <div class="pane on tx" id="pTx"></div>
-    <div class="pane tx" id="pSum"></div>
-    <div class="pane tx" id="pNext"></div>
-    <div class="acts">
-      <button class="btn" id="bCopy"><svg class="ic"><use href="#copy"/></svg><span data-t="copy"></span></button>
-      <button class="btn" id="bExport"><svg class="ic"><use href="#dl"/></svg><span data-t="export"></span></button>
-      <button class="btn pri" id="bUpload"><svg class="ic"><use href="#up"/></svg><span id="uploadLabel" data-t="upload"></span></button>
-    </div>
-    <div class="mini">
-      <span class="prog" id="mProg" style="width:0"></span><div class="scrub" id="scrub"></div>
-      <div class="thumb t3" style="width:44px;height:44px"><svg class="ic"><use href="#spk"/></svg></div>
-      <div class="meta"><b id="mTitle"></b><span id="mTime" style="direction:ltr;unicode-bidi:isolate">00:00 / 00:00</span></div>
-      <button id="bPlay"><svg class="ic"><use id="playIcon" href="#play"/></svg></button>
+    <div class="card tx" id="pTx"></div>
+    <div class="card player">
+      <button class="play" id="bPlay" data-title="play"><svg class="ic"><use id="playIcon" href="#play"/></svg></button>
+      <div class="track" id="scrub"></div>
+      <span class="pt" id="mTime">00:00</span>
     </div>
     <div class="credit"><span data-t="credit"></span> <b>binovar.ai</b></div>
   </section>
 
   <!-- 5. settings -->
   <section class="view" id="vSettings">
-    <div class="top"><button data-back><svg class="ic flipx"><use href="#back"/></svg></button><span></span></div>
+    <div class="top"><button data-back data-title="back"><svg class="ic flipx"><use href="#back"/></svg></button></div>
     <div class="title"><h2 data-t="settings"></h2><p data-t="settingsSub"></p></div>
     <div class="form">
-      <div class="webcard">
-        <div class="wct"><span data-t="webTitle"></span><span class="wcb" data-t="webBadge"></span></div>
-        <div class="wcl" data-t="webList"></div>
-        <button class="wcbtn" id="webTry" data-t="webTry"></button>
+      <div class="card">
+        <div class="fl"><label data-t="engine"></label>
+          <div class="seg2" id="sEngine"><span data-v="local" data-t="engineLocal"></span><span data-v="openai" data-t="engineOpenai"></span></div>
+          <div class="help" id="engineHelp"></div>
+          <div class="hw" id="hwBox"><span id="hwText"></span><button id="hwUse" data-t="useOpenai"></button></div></div>
+        <div class="fl" id="localBox"><label data-t="localModel"></label>
+          <div class="seg2" id="sModel"><span data-v="light" data-t="modelLight"></span><span data-v="best" data-t="modelBest"></span></div>
+          <div class="row2" style="margin-top:8px"><span class="help" id="modelState" style="margin:0;flex:1"></span><button class="smallbtn" id="modelBtn" data-t="modelDownload"></button></div></div>
+        <div class="fl"><label data-t="apiKey"></label>
+          <div class="in"><svg class="ic" style="width:16px;height:16px;opacity:.6;flex:none"><use href="#key"/></svg>
+            <input id="sKey" class="ltr" type="password" spellcheck="false" autocomplete="off"><span class="ok" id="sKeyState"></span></div>
+          <div class="help"><span data-t="keyHelp"></span> <a id="keyWhere" data-t="keyWhere"></a></div></div>
       </div>
-      <div class="fl"><label data-t="engine"></label>
-        <div class="seg2" id="sEngine"><span data-v="local" data-t="engineLocal"></span><span data-v="openai" data-t="engineOpenai"></span></div>
-        <div class="help" id="engineHelp"></div>
-        <div class="hw" id="hwBox"><span id="hwText"></span><button id="hwUse" data-t="useOpenai"></button></div></div>
-      <div class="fl" id="localBox"><label data-t="localModel"></label>
-        <div class="seg2" id="sModel"><span data-v="light" data-t="modelLight"></span><span data-v="best" data-t="modelBest"></span></div>
-        <div class="row2" style="margin-top:8px"><span class="help" id="modelState" style="margin:0;flex:1"></span><button class="smallbtn" id="modelBtn" style="height:32px" data-t="modelDownload"></button></div></div>
-      <div class="fl"><label data-t="apiKey"></label>
-        <div class="in"><svg class="ic" style="width:16px;height:16px;opacity:.6;flex:none"><use href="#key"/></svg>
-          <input id="sKey" class="ltr" type="password" spellcheck="false" autocomplete="off"><span class="ok" id="sKeyState"></span></div>
-        <div class="help"><span data-t="keyHelp"></span> <a id="keyWhere" data-t="keyWhere"></a></div></div>
-      <div class="fl"><label data-t="appLang"></label>
-        <div class="seg2" id="sUiLang"><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
-      <div class="fl"><label data-t="speechLang"></label>
-        <div class="seg2" id="sSpeech"><span data-v="auto" data-t="auto"></span><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
-      <div><div class="tog"><span data-t="summaryToggle"></span><div class="sw" id="sSummary"></div></div>
-        <div class="help" id="summaryHelp" data-t="summaryNeedsKey"></div></div>
-      <div><div class="tog"><span data-t="detectToggle"></span><div class="sw" id="sDetect"></div></div>
-        <div class="help" data-t="detectHelp"></div></div>
-      <div class="fl"><label data-t="folder"></label>
-        <div class="row2"><div class="in"><span class="folder" id="sFolder"></span></div><button class="smallbtn" id="sFolderBtn" data-t="change"></button></div></div>
-      <div class="sec" data-t="vpsSec"></div>
-      <div class="fl"><label data-t="vpsUrl"></label><div class="in"><input id="sVpsUrl" class="ltr" spellcheck="false"></div></div>
-      <div class="fl"><label data-t="vpsToken"></label>
-        <div class="row2"><div class="in"><input id="sVpsToken" class="ltr" type="password" spellcheck="false" autocomplete="off"></div><button class="smallbtn" id="sVpsTest" data-t="vpsTest"></button></div>
-        <div class="help"><span data-t="vpsHelp"></span> <a id="repoLink" data-t="sourceCode"></a></div></div>
-      <div class="tog"><span data-t="vpsAuto"></span><div class="sw" id="sVpsAuto"></div></div>
-      <details><summary data-t="advanced"></summary>
-        <div class="fl"><label data-t="modelT"></label><div class="in"><input id="sModelT" class="ltr" spellcheck="false"></div></div>
-        <div class="fl"><label data-t="modelS"></label><div class="in"><input id="sModelS" class="ltr" spellcheck="false"></div></div>
-      </details>
+      <div class="card">
+        <div class="fl"><label data-t="appLang"></label>
+          <div class="seg2" id="sUiLang"><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
+        <div class="fl"><label data-t="speechLang"></label>
+          <div class="seg2" id="sSpeech"><span data-v="auto" data-t="auto"></span><span data-v="pt">Português</span><span data-v="en">English</span><span data-v="he">עברית</span></div></div>
+      </div>
+      <div class="card">
+        <div class="fl"><div class="tog"><span data-t="detectToggle"></span><div class="sw" id="sDetect"></div></div>
+          <div class="help" data-t="detectHelp"></div></div>
+        <div class="fl"><label data-t="folder"></label>
+          <div class="row2"><div class="in"><span class="folder" id="sFolder"></span></div><button class="smallbtn" id="sFolderBtn" data-t="change"></button></div></div>
+      </div>
+      <div class="card">
+        <div class="fl"><label data-t="vpsSec"></label>
+          <div class="help" style="margin:0 0 12px"><span data-t="vpsHelp"></span> <a id="repoLink" data-t="sourceCode"></a></div>
+          <div class="sub" data-t="vpsUrl"></div><div class="in"><input id="sVpsUrl" class="ltr" spellcheck="false"></div>
+          <div class="sub" data-t="vpsToken"></div>
+          <div class="row2"><div class="in"><input id="sVpsToken" class="ltr" type="password" spellcheck="false" autocomplete="off"></div><button class="smallbtn" id="sVpsTest" data-t="vpsTest"></button></div></div>
+        <div class="fl"><div class="tog"><span data-t="vpsAuto"></span><div class="sw" id="sVpsAuto"></div></div></div>
+        <details class="fl"><summary data-t="advanced"></summary>
+          <div class="sub" data-t="modelT"></div><div class="in"><input id="sModelT" class="ltr" spellcheck="false"></div></details>
+      </div>
+      <div class="card webcard">
+        <b><span data-t="webTitle"></span></b>
+        <div class="help" data-t="webList"></div>
+        <button class="link" id="webTry" data-t="webTry"></button>
+      </div>
       <div class="foot"><span><span data-t="version"></span> <span id="sVersion"></span></span><a class="link" id="siteLink">binovar.ai</a></div>
     </div>
   </section>
@@ -197,6 +169,7 @@
 
 <audio id="player" preload="auto"></audio>
 <script src="i18n.js"></script>
+<script src="orb3d.js"></script>
 <script src="recorder.js"></script>
 <script src="app.js"></script>
 </body>

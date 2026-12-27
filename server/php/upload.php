@@ -8,7 +8,7 @@
  * 3. In the app: Settings → Upload URL = this file's address, Token = the same token.
  *
  * Each recording is saved in ./recordings/<id>/ :
- *   recording.json   transcript, summary, next steps, markers…
+ *   recording.json   transcript, markers…
  *   transcript.txt   plain text with timestamps
  *   part-000.webm…   the audio parts
  *   screen.webm      the screen video (if it was recorded)

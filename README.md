@@ -16,7 +16,7 @@
   <a href="https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core"><b>Try the web version free →</b></a>
 </p>
 
-Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript. Transcription runs **free on your own computer** (whisper.cpp, offline), or with **your own OpenAI API key**, which also adds a summary and next steps.
+Records your microphone **and** your computer audio (Zoom, Meet, Teams, WhatsApp, YouTube…), optionally the screen, and turns it into a transcript. Transcription runs **free on your own computer** (whisper.cpp, offline), or with **your own OpenAI API key**, which is faster on simple computers. It records and transcribes, nothing else.
 
 Made by **[binovar.ai](https://binovar.ai)** · [AGPL-3.0](LICENSE) · Windows and macOS · English, Português, עברית (RTL)
 
@@ -31,7 +31,7 @@ This app is free and always will be. If you want your meetings to work for you w
 | Record mic + computer audio + screen | ✅ | ✅ |
 | Transcription on your own computer, offline | ✅ | no |
 | Timestamps and TXT/SRT export | ✅ | ✅ |
-| AI summary and next steps | with your own OpenAI key | ✅ included, no key |
+| AI summary and next steps | no | ✅ included, no key |
 | Assistant that answers questions about your meetings | no | ✅ |
 | Open your recordings from your phone | no | ✅ |
 | Share a recording or summary with your team | no | ✅ |
@@ -63,10 +63,10 @@ On macOS the app lives in the **menu bar** and opens right under its icon. On Wi
 ## How it works
 
 1. Nothing to set up: transcription runs on your computer. The model (190 MB light, or 570 MB best) downloads once, on the first recording.
-   Optional: paste your OpenAI API key ([get one here](https://platform.openai.com/api-keys)) for faster cloud transcription plus summary and next steps. It is stored only on your computer, encrypted by the system keychain.
+   Optional: paste your OpenAI API key ([get one here](https://platform.openai.com/api-keys)) for faster cloud transcription. It is stored only on your computer, encrypted by the system keychain.
 2. Choose what to record: **Microphone**, **Computer audio**, **Screen**.
 3. Press the red button. Press stop when you are done.
-4. The transcript appears with timestamps, plus a **summary** and **next steps**. Click any line to hear that moment. Copy it, download TXT/SRT, or send it to your own server.
+4. The transcript appears with timestamps. Click any line to hear that moment. Copy it, download TXT/SRT, or send it to your own server.
 
 **Meeting detection:** when Zoom, Teams, Meet (in the browser), WhatsApp, FaceTime or another app starts using the microphone, a notification asks "Meeting detected · Zoom. Click to record." When that app stops using the microphone, another one offers to stop. Nothing is recorded until you click, and you can turn it off in Settings. On Windows it reads the system's microphone usage list; on macOS a tiny helper ([`native/mic-watch.swift`](native/mic-watch.swift)) asks Core Audio which processes are using audio input.
 
@@ -75,12 +75,12 @@ Under the hood:
 - Audio is mixed and recorded in **3-minute parts** (Opus, 32 kbps ≈ 0.7 MB each). Each part is sent to OpenAI as soon as it is saved, so the transcript is almost ready when you stop, and no file ever comes near OpenAI's 25 MB limit.
 - **Local (default without a key):** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) ships inside the app. Models: `ggml-small-q5_1` (light) or `ggml-large-v3-turbo-q5_0` (best), stored in the app's data folder. Uses Metal on Apple Silicon. A Mac M1 or newer transcribes much faster than real time; an older PC without a GPU may take 10-30 minutes for a 1-hour meeting.
 - Each part is cut into ~30 s pieces at a quiet moment and every piece detects its own language, so a conversation that switches language (e.g. Portuguese → Hebrew) is transcribed correctly. Silence is skipped (Silero voice detection), and phrases Whisper is known to "hear" in silence ("Subtitles by…", "Legenda por…") are removed.
-- **OpenAI:** `whisper-1` (with timestamps) and `gpt-4o-mini` for the summary. Both can be changed in **Settings → Advanced**.
+- **OpenAI:** `whisper-1` (with timestamps). It can be changed in **Settings → Advanced**.
 - Everything is saved in `Documents/Binovar Recorder/<recording>/` (audio parts, `screen.webm`, `recording.json`). You can change the folder in Settings.
 - If the app closes during transcription, it continues the next time it opens.
 - **Is my computer fast enough?** Settings shows a verdict from the hardware (Apple Silicon, cores, memory) and then from the real speed of your transcriptions. If local transcription is slower than real time, the app suggests switching to an OpenAI key.
 
-Cost: local transcription is free. With OpenAI you pay them directly. Whisper costs about US$ 0.006 per minute, so a 1-hour meeting is roughly US$ 0.36 plus a fraction of a cent for the summary.
+Cost: local transcription is free. With OpenAI you pay them directly. Whisper costs about US$ 0.006 per minute, so a 1-hour meeting is roughly US$ 0.36.
 
 ## Send recordings to your own server (optional)
 
@@ -110,15 +110,16 @@ The pieces are small and independent:
 |---|---|
 | [`src/renderer/recorder.js`](src/renderer/recorder.js) | Browser capture engine: mic + system audio mixed with Web Audio, 3-minute parts, optional screen video, levels for meters. Works in any Chromium page (`getDisplayMedia` for the system audio). |
 | [`src/local.js`](src/local.js) | Local transcription: runs whisper.cpp's `whisper-cli`, downloads the model once, reads its JSON output. |
-| [`src/openai.js`](src/openai.js) | Transcription (with timestamps) and summary with plain `fetch`. Set `OPENAI_BASE_URL` to use any OpenAI-compatible API. |
+| [`src/openai.js`](src/openai.js) | Transcription (with timestamps) with plain `fetch`. Set `OPENAI_BASE_URL` to use any OpenAI-compatible API. |
 | [`src/upload.js`](src/upload.js) | Upload to your server. |
+| [`src/renderer/orb3d.js`](src/renderer/orb3d.js) | The 3D drop that moves with the voice: WebGL, no libraries. |
 | [`src/main.js`](src/main.js) | Electron shell: menu bar/tray window, system audio loopback, storage, queue. |
 
 ## Use it in an AI chat (skill)
 
-[`skills/binovar-transcrever`](skills/binovar-transcrever) is a skill (a `SKILL.md` file plus a script) that does what this app does, right in a chat: send your AI assistant an audio or video file (a meeting, a call, a WhatsApp voice message, a screen recording) and ask it to transcribe it. You get back:
+[`skills/binovar-transcrever`](skills/binovar-transcrever) is a skill (a `SKILL.md` file plus a script) that transcribes right in a chat, and also writes the summary that the app leaves out: send your AI assistant an audio or video file (a meeting, a call, a WhatsApp voice message, a screen recording) and ask it to transcribe it. You get back:
 
-- a **title**, a **summary** (3-6 sentences) and **next steps** with who and when, under the same rules the app gives its summary model, in the language you wrote in (English, Português or עברית);
+- a **title**, a **summary** (3-6 sentences) and **next steps** with who and when, in the language you wrote in (English, Português or עברית);
 - the **transcript with timestamps**, in the same layout as the app's "Export TXT", plus an SRT file if you want subtitles.
 
 It uses the same engine as the app: Whisper `small` (light) or `large-v3-turbo` (best) running locally through [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Silero voice detection to skip silence, ~30 s pieces that each detect their own language (so a call that switches from Portuguese to Hebrew comes out right), and the same filter for phrases Whisper "hears" in silence. No key and no cost. If the model can't be downloaded, it falls back to your OpenAI key (`whisper-1`), like the app.
@@ -172,20 +173,20 @@ Built and maintained by **[binovar.ai](https://binovar.ai)**.
 
 ### Português
 
-Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (licença AGPL-3.0). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Com a sua chave da OpenAI, também gera resumo e próximos passos. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
+Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (licença AGPL-3.0). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Se preferir, transcreve com a sua chave da OpenAI, mais rápido em computadores simples. O app só grava e transcreve. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
 
-**[⬇ Baixar para Windows ou Mac](../../releases/latest)** · Quer resumo com IA sem chave, assistente, acesso pelo celular e partilha com a equipa? **[Experimente grátis a versão web em grava.binovar.ai →](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
+**[⬇ Baixar para Windows ou Mac](../../releases/latest)** · Quer resumo com IA, assistente, acesso pelo celular e partilha com a equipa? **[Experimente grátis a versão web em grava.binovar.ai →](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
 ![Telas em português](docs/screens-pt.png)
 
-**Skill para chats de IA:** a pasta [`skills/binovar-transcrever`](skills/binovar-transcrever) faz o mesmo dentro de uma conversa com o seu assistente de IA: você manda um áudio ou vídeo e recebe título, resumo, próximos passos e a transcrição com tempos, grátis e sem chave. Detalhes em [Use it in an AI chat](#use-it-in-an-ai-chat-skill).
+**Skill para chats de IA:** a pasta [`skills/binovar-transcrever`](skills/binovar-transcrever) transcreve dentro de uma conversa com o seu assistente de IA: você manda um áudio ou vídeo e recebe título, resumo, próximos passos e a transcrição com tempos, grátis e sem chave. Detalhes em [Use it in an AI chat](#use-it-in-an-ai-chat-skill).
 
 ### עברית
 
-מקליט **חינמי בקוד פתוח** של **[binovar.ai](https://binovar.ai)** (רישיון AGPL-3.0). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). עם מפתח OpenAI שלכם הוא גם מפיק סיכום וצעדים הבאים. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
+מקליט **חינמי בקוד פתוח** של **[binovar.ai](https://binovar.ai)** (רישיון AGPL-3.0). מקליט את המיקרופון ואת השמע של המחשב (וגם את המסך, אם רוצים) ומפיק תמלול **בחינם, על המחשב עצמו** (בלי אינטרנט ובלי מפתח). אפשר גם לתמלל עם מפתח OpenAI שלכם, מהר יותר במחשבים פשוטים. האפליקציה רק מקליטה ומתמללת. ב-Mac הוא יושב בשורת התפריטים; ב-Windows הוא נפתח במרכז המסך. הממשק תומך בעברית מימין לשמאל.
 
-**[⬇ הורדה ל-Windows או Mac](../../releases/latest)** · רוצים סיכום AI בלי מפתח, עוזר, גישה מהנייד ושיתוף עם הצוות? **[נסו בחינם את גרסת הווב ב-grava.binovar.ai ←](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
+**[⬇ הורדה ל-Windows או Mac](../../releases/latest)** · רוצים סיכום AI, עוזר, גישה מהנייד ושיתוף עם הצוות? **[נסו בחינם את גרסת הווב ב-grava.binovar.ai ←](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 
-![עברית ואנגלית](docs/screens-he-en.png)
+![המסכים בעברית](docs/screens-he.png)
 
-**סקיל לצ׳אט AI:** התיקייה [`skills/binovar-transcrever`](skills/binovar-transcrever) עושה את אותו הדבר בתוך שיחה עם עוזר ה-AI שלכם: שולחים קובץ שמע או וידאו ומקבלים כותרת, סיכום, צעדים הבאים ותמלול עם חותמות זמן, בחינם ובלי מפתח. פרטים ב-[Use it in an AI chat](#use-it-in-an-ai-chat-skill).
+**סקיל לצ׳אט AI:** התיקייה [`skills/binovar-transcrever`](skills/binovar-transcrever) מתמללת בתוך שיחה עם עוזר ה-AI שלכם: שולחים קובץ שמע או וידאו ומקבלים כותרת, סיכום, צעדים הבאים ותמלול עם חותמות זמן, בחינם ובלי מפתח. פרטים ב-[Use it in an AI chat](#use-it-in-an-ai-chat-skill).
