@@ -31,8 +31,6 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;width:100%;m
 .top{display:flex;justify-content:space-between;align-items:center;padding:0 14px;flex:none}
 .top button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;color:var(--soft)}
 .top button:hover{background:rgba(255,255,255,.7);color:var(--ink)}
-.top button[disabled]{opacity:.4;pointer-events:none}
-.top button.done{color:#2F868B}
 .tools{display:flex;gap:2px}
 .title{padding:8px 24px 0;flex:none}
 .title h2{font-size:25px;font-weight:600;line-height:1.25;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

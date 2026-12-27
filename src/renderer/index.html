@@ -20,7 +20,6 @@
   <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
   <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
-  <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
   <symbol id="chk" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
   <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
   <symbol id="dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></symbol>
@@ -90,7 +89,6 @@
   <section class="view" id="vDetail">
     <div class="top"><button data-back data-title="back"><svg class="ic flipx"><use href="#back"/></svg></button>
       <span class="tools">
-        <button id="bUpload" data-title="upload"><svg class="ic"><use href="#up"/></svg></button>
         <button id="bCopy" data-title="copy"><svg class="ic"><use href="#copy"/></svg></button>
         <button id="bExport" data-title="exportTxt"><svg class="ic"><use href="#dl"/></svg></button>
         <button id="bMenu" data-title="more"><svg class="ic"><use href="#dots"/></svg></button>
@@ -144,14 +142,6 @@
           <div class="help" data-t="detectHelp"></div></div>
         <div class="fl"><label data-t="folder"></label>
           <div class="row2"><div class="in"><span class="folder" id="sFolder"></span></div><button class="smallbtn" id="sFolderBtn" data-t="change"></button></div></div>
-      </div>
-      <div class="card">
-        <div class="fl"><label data-t="vpsSec"></label>
-          <div class="help" style="margin:0 0 12px"><span data-t="vpsHelp"></span> <a id="repoLink" data-t="sourceCode"></a></div>
-          <div class="sub" data-t="vpsUrl"></div><div class="in"><input id="sVpsUrl" class="ltr" spellcheck="false"></div>
-          <div class="sub" data-t="vpsToken"></div>
-          <div class="row2"><div class="in"><input id="sVpsToken" class="ltr" type="password" spellcheck="false" autocomplete="off"></div><button class="smallbtn" id="sVpsTest" data-t="vpsTest"></button></div></div>
-        <div class="fl"><div class="tog"><span data-t="vpsAuto"></span><div class="sw" id="sVpsAuto"></div></div></div>
         <details class="fl"><summary data-t="advanced"></summary>
           <div class="sub" data-t="modelT"></div><div class="in"><input id="sModelT" class="ltr" spellcheck="false"></div></details>
       </div>
@@ -160,7 +150,7 @@
         <div class="help" data-t="webList"></div>
         <button class="link" id="webTry" data-t="webTry"></button>
       </div>
-      <div class="foot"><span><span data-t="version"></span> <span id="sVersion"></span></span><a class="link" id="siteLink">binovar.ai</a></div>
+      <div class="foot"><span><span data-t="version"></span> <span id="sVersion"></span></span><span><a class="link" id="repoLink" data-t="sourceCode"></a> · <a class="link" id="siteLink">binovar.ai</a></span></div>
     </div>
   </section>
 

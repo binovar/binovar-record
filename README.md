@@ -66,7 +66,7 @@ On macOS the app lives in the **menu bar** and opens right under its icon. On Wi
    Optional: paste your OpenAI API key ([get one here](https://platform.openai.com/api-keys)) for faster cloud transcription. It is stored only on your computer, encrypted by the system keychain.
 2. Choose what to record: **Microphone**, **Computer audio**, **Screen**.
 3. Press the red button. Press stop when you are done.
-4. The transcript appears with timestamps. Click any line to hear that moment. Copy it, download TXT/SRT, or send it to your own server.
+4. The transcript appears with timestamps. Click any line to hear that moment. Copy it or download TXT/SRT.
 
 **Meeting detection:** when Zoom, Teams, Meet (in the browser), WhatsApp, FaceTime or another app starts using the microphone, a notification asks "Meeting detected · Zoom. Click to record." When that app stops using the microphone, another one offers to stop. Nothing is recorded until you click, and you can turn it off in Settings. On Windows it reads the system's microphone usage list; on macOS a tiny helper ([`native/mic-watch.swift`](native/mic-watch.swift)) asks Core Audio which processes are using audio input.
 
@@ -82,26 +82,6 @@ Under the hood:
 
 Cost: local transcription is free. With OpenAI you pay them directly. Whisper costs about US$ 0.006 per minute, so a 1-hour meeting is roughly US$ 0.36.
 
-## Send recordings to your own server (optional)
-
-Pick one receiver from [`server/`](server), put it on your server, and fill **Upload URL** and **Token** in Settings. Turn on **Upload automatically** to send every recording when it is done.
-
-**PHP** (any shared hosting, e.g. Hostinger):
-
-1. Upload `server/php/upload.php` to e.g. `https://your-site.com/recorder/upload.php`.
-2. Edit the `$TOKEN` line (or set `BINOVAR_RECORDER_TOKEN`).
-3. For screen videos, raise `upload_max_filesize` and `post_max_size`.
-
-**Node.js** (VPS, no dependencies, Node 18+):
-
-```bash
-BINOVAR_RECORDER_TOKEN=your-long-random-token PORT=8790 node server/node/server.js
-```
-
-Put it behind your HTTPS proxy (nginx, Caddy). Both receivers save to `recordings/<id>/` and answer `GET` with `{"ok":true}` for **Test connection**.
-
-The request is simple if you want your own backend: `POST` with `Authorization: Bearer <token>` and `multipart/form-data` fields `id`, `title`, `created_at`, `duration_ms`, `language`, `meta` (recording.json), `transcript` (transcript.txt), `audio[]` (parts in order) and `screen` (optional).
-
 ## Use it in your own project
 
 The pieces are small and independent:
@@ -111,7 +91,6 @@ The pieces are small and independent:
 | [`src/renderer/recorder.js`](src/renderer/recorder.js) | Browser capture engine: mic + system audio mixed with Web Audio, 3-minute parts, optional screen video, levels for meters. Works in any Chromium page (`getDisplayMedia` for the system audio). |
 | [`src/local.js`](src/local.js) | Local transcription: runs whisper.cpp's `whisper-cli`, downloads the model once, reads its JSON output. |
 | [`src/openai.js`](src/openai.js) | Transcription (with timestamps) with plain `fetch`. Set `OPENAI_BASE_URL` to use any OpenAI-compatible API. |
-| [`src/upload.js`](src/upload.js) | Upload to your server. |
 | [`src/renderer/orb3d.js`](src/renderer/orb3d.js) | The 3D drop that moves with the voice: WebGL, no libraries. |
 | [`src/main.js`](src/main.js) | Electron shell: menu bar/tray window, system audio loopback, storage, queue. |
 
@@ -155,7 +134,7 @@ Every push to `main` with a new version in `package.json` builds both installers
 
 ## Privacy
 
-No account, no telemetry, no Binovar server. With local transcription the audio never leaves your computer. With OpenAI it goes only to OpenAI (with your key) and, if you set it, to your own server.
+No account, no telemetry, no Binovar server. With local transcription the audio never leaves your computer. With OpenAI it goes only to OpenAI, with your key.
 
 ## License
 
@@ -173,7 +152,7 @@ Built and maintained by **[binovar.ai](https://binovar.ai)**.
 
 ### Português
 
-Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (licença AGPL-3.0). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Se preferir, transcreve com a sua chave da OpenAI, mais rápido em computadores simples. O app só grava e transcreve. No Mac fica na barra de cima; no Windows abre no meio da tela. Opcionalmente envia tudo para a sua VPS (receptor pronto em PHP ou Node.js na pasta `server/`).
+Gravador **grátis e open source** da **[binovar.ai](https://binovar.ai)** (licença AGPL-3.0). Grava o microfone e o som do computador (e a tela, se quiser) e gera a transcrição **de graça, no próprio computador** (sem internet e sem chave). Se preferir, transcreve com a sua chave da OpenAI, mais rápido em computadores simples. O app só grava e transcreve. No Mac fica na barra de cima; no Windows abre no meio da tela.
 
 **[⬇ Baixar para Windows ou Mac](../../releases/latest)** · Quer resumo com IA, assistente, acesso pelo celular e partilha com a equipa? **[Experimente grátis a versão web em grava.binovar.ai →](https://grava.binovar.ai/?utm_source=github&utm_medium=readme&utm_campaign=open_core)**
 

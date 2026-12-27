@@ -3,7 +3,7 @@
  * Open source under the GNU AGPL v3 (see LICENSE). Copyright (c) 2026 Binovar (https://binovar.ai)
  */
 (function () {
-  const APP_VERSION = 'v.1.3.0';
+  const APP_VERSION = 'v.1.3.1';
   console.log('%cBinovar Recorder ' + APP_VERSION + ' · binovar.ai', 'color:#6B5894;font-weight:600');
 
   const REPO_URL = 'https://github.com/binovar/binovar-record';
@@ -82,8 +82,6 @@
     say($('sysBtn'), S.platform === 'darwin' ? t('systemMac') : t('system'));
     greet();
     $('sKey').placeholder = t('apiKeyPh');
-    $('sVpsUrl').placeholder = t('vpsUrlPh');
-    $('sVpsToken').placeholder = S.hasVpsToken ? '•••••••• (' + t('vpsTokenSaved') + ')' : t('vpsTokenPh');
     setHint();
     renderLists();
     if (view === 'vDetail' && detail) renderDetail(detail);
@@ -359,16 +357,8 @@
     });
 
     drawTrack();
-    updateUploadBtn(m);
     $('menu').querySelector('[data-act=screen]').style.display = m.screenFile ? '' : 'none';
     $('menu').querySelector('[data-act=retry]').style.display = m.status === 'error' ? '' : 'none';
-  }
-  function updateUploadBtn(m) {
-    const b = $('bUpload'), st = m.upload && m.upload.status;
-    b.style.display = S.vpsUrl ? '' : 'none';
-    b.toggleAttribute('disabled', st === 'uploading');
-    b.classList.toggle('done', st === 'done');
-    say(b, t(st === 'uploading' ? 'uploading' : st === 'done' ? 'uploaded' : 'upload'));
   }
   function langLabel(m) {
     const set = [...new Set((m.segments || []).map((x) => x.lang).filter(Boolean))];
@@ -395,11 +385,6 @@
     toast(t('copied'));
   };
   $('bExport').onclick = () => api.exportFile(detail.id, 'txt', fullTxt(detail));
-  $('bUpload').onclick = async () => {
-    $('bUpload').setAttribute('disabled', ''); toast(t('uploading'));
-    const r = await api.upload(detail.id);
-    if (r.ok) toast(t('uploaded')); else toast(t('uploadFail') + ': ' + r.error, { err: true, ms: 6000 });
-  };
 
   $('bMenu').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('on'); };
   document.addEventListener('click', (e) => { if (!$('menu').contains(e.target)) $('menu').classList.remove('on'); });
@@ -499,10 +484,6 @@
     seg2('sUiLang', lang);
     seg2('sSpeech', S.speechLang || 'auto');
     $('sFolder').textContent = S.recordingsDirResolved || '';
-    $('sVpsUrl').value = S.vpsUrl || '';
-    $('sVpsToken').value = '';
-    $('sVpsToken').placeholder = S.hasVpsToken ? '•••••••• (' + t('vpsTokenSaved') + ')' : t('vpsTokenPh');
-    $('sVpsAuto').classList.toggle('on', !!S.vpsAutoUpload);
     $('sModelT').value = S.transcribeModel || 'whisper-1';
     $('sVersion').textContent = APP_VERSION;
     const eng = S.engineResolved || 'local';
@@ -612,19 +593,8 @@
   $('sUiLang').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ uiLang: v }); applyLang(); fillSettings(); });
   $('sSpeech').addEventListener('click', async (e) => { const v = e.target.dataset.v; if (!v) return; S = await api.settings.set({ speechLang: v }); seg2('sSpeech', v); });
   $('sDetect').onclick = async () => { S = await api.settings.set({ detectMeetings: S.detectMeetings === false }); fillSettings(); };
-  $('sVpsAuto').onclick = async () => { S = await api.settings.set({ vpsAutoUpload: !S.vpsAutoUpload }); fillSettings(); };
   $('sFolderBtn').onclick = async () => { S = await api.settings.pickDir(); fillSettings(); refreshList(); };
-  $('sVpsUrl').addEventListener('change', async () => { S = await api.settings.set({ vpsUrl: $('sVpsUrl').value.trim() }); });
-  $('sVpsToken').addEventListener('change', async () => { const v = $('sVpsToken').value.trim(); if (!v) return; S = await api.settings.set({ vpsToken: v }); fillSettings(); });
   $('sModelT').addEventListener('change', async () => { S = await api.settings.set({ transcribeModel: $('sModelT').value.trim() || 'whisper-1' }); });
-  $('sVpsTest').onclick = async () => {
-    const url = $('sVpsUrl').value.trim();
-    const tok = $('sVpsToken').value.trim();
-    if (url !== (S.vpsUrl || '')) S = await api.settings.set({ vpsUrl: url });
-    if (tok) S = await api.settings.set({ vpsToken: tok });
-    const r = await api.testVps();
-    toast(r.ok ? t('vpsOk') : t('uploadFail') + ': ' + r.error, { err: !r.ok, ms: 5000 });
-  };
   $('keyWhere').onclick = () => api.openExternal(KEY_URL);
   $('repoLink').onclick = () => api.openExternal(REPO_URL);
   $('siteLink').onclick = () => api.openExternal('https://binovar.ai');

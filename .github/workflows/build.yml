@@ -5,7 +5,7 @@ name: Build installers
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'server/**', 'skills/**']
+    paths-ignore: ['**.md', 'docs/**', 'skills/**']
   workflow_dispatch:
 
 permissions:

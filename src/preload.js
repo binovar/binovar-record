@@ -19,8 +19,6 @@ contextBridge.exposeInMainWorld('rec', {
   openFolder: inv('rec:openFolder'),
   exportFile: inv('rec:export'),
   copy: inv('clipboard:write'),
-  upload: inv('rec:upload'),
-  testVps: inv('vps:test'),
   win: { minimize: inv('win:minimize'), close: inv('win:close'), keepOpen: inv('win:keepOpen') },
   openExternal: inv('open:external'),
   downloadModel: inv('local:download'),

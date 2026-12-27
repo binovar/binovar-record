@@ -13,7 +13,6 @@ const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
 const api = require('./openai');
-const uploader = require('./upload');
 const local = require('./local');
 const meetings = require('./meetings');
 
@@ -38,19 +37,20 @@ const DEFAULT_SETTINGS = {
   uiLang: null,            // 'pt' | 'en' | 'he'; null = follow the system
   speechLang: 'auto',      // 'auto' | 'pt' | 'en' | 'he' | ...
   sources: { mic: true, system: true, screen: false },
-  vpsUrl: '',
-  vpsAutoUpload: false,
   detectMeetings: true,    // offer to record when Zoom/Teams/Meet… start using the microphone
   engine: null,            // 'local' | 'openai'; null = OpenAI if there is a key, else local
   localModel: 'light',     // 'light' | 'best'
   transcribeModel: 'whisper-1',
   recordingsDir: null,     // null = Documents/Binovar Recorder
   apiKeyEnc: null,         // encrypted with the OS keychain (safeStorage)
-  vpsTokenEnc: null,
 };
 
 function readSettings() {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }; }
+  try {
+    // versions up to 1.3.0 could send recordings to a server: its address and token are dropped
+    const { vpsUrl, vpsAutoUpload, vpsTokenEnc, ...saved } = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
+    return { ...DEFAULT_SETTINGS, ...saved };
+  }
   catch { return { ...DEFAULT_SETTINGS }; }
 }
 function writeSettings(s) {
@@ -71,7 +71,6 @@ function decrypt(v) {
   return '';
 }
 const apiKey = () => decrypt(readSettings().apiKeyEnc);
-const vpsToken = () => decrypt(readSettings().vpsTokenEnc);
 function engineOf(s) {
   if (s.engine === 'local' || s.engine === 'openai') return s.engine;
   return decrypt(s.apiKeyEnc) ? 'openai' : 'local';
@@ -255,10 +254,9 @@ function publicSettings() {
   const k = apiKey();
   return {
     ...s,
-    apiKeyEnc: undefined, vpsTokenEnc: undefined,
+    apiKeyEnc: undefined,
     hasApiKey: !!k,
     apiKeyHint: k ? k.slice(0, 7) + '••••••••' + k.slice(-4) : '',
-    hasVpsToken: !!vpsToken(),
     engineResolved: engineOf(s),
     local: local.status(),
     hardware: hardware(),
@@ -273,11 +271,10 @@ ipcMain.handle('settings:get', () => publicSettings());
 ipcMain.handle('settings:set', (e, patch) => {
   const s = readSettings();
   const next = { ...s };
-  for (const k of ['uiLang', 'speechLang', 'sources', 'vpsUrl', 'vpsAutoUpload', 'transcribeModel', 'engine', 'localModel', 'detectMeetings']) {
+  for (const k of ['uiLang', 'speechLang', 'sources', 'transcribeModel', 'engine', 'localModel', 'detectMeetings']) {
     if (k in patch) next[k] = patch[k];
   }
   if ('apiKey' in patch) next.apiKeyEnc = encrypt(String(patch.apiKey || '').trim());
-  if ('vpsToken' in patch) next.vpsTokenEnc = encrypt(String(patch.vpsToken || '').trim());
   writeSettings(next);
   return publicSettings();
 });
@@ -342,7 +339,6 @@ ipcMain.handle('rec:create', async (e, info) => {
     markers: [],
     segments: [],
     language: null,
-    upload: null,
   };
   await writeMeta(meta);
   setRecordingState(true);
@@ -424,8 +420,6 @@ ipcMain.handle('rec:export', async (e, id, kind, content) => {
   } finally { keepOpen = false; }
 });
 ipcMain.handle('clipboard:write', (e, text) => { clipboard.writeText(String(text)); return true; });
-ipcMain.handle('rec:upload', async (e, id) => runUpload(id));
-ipcMain.handle('vps:test', async (e, url, token) => uploader.test(url || readSettings().vpsUrl, token || vpsToken()));
 
 ipcMain.handle('local:download', async (e, key) => {
   try {
@@ -599,24 +593,7 @@ async function processRecording(id) {
 
   await updateMeta(id, (x) => { x.status = 'done'; x.step = null; });
 
-  // 2) optional upload to the user's own server
-  if (s.vpsAutoUpload && s.vpsUrl) await runUpload(id);
   notify(id, 'done');
-}
-
-async function runUpload(id) {
-  const s = readSettings();
-  if (!s.vpsUrl) return { ok: false, error: 'no-url' };
-  await updateMeta(id, (x) => { x.upload = { status: 'uploading', at: Date.now() }; });
-  try {
-    const m = await readMeta(id);
-    const r = await uploader.upload(s.vpsUrl, vpsToken(), recDir(id), m);
-    await updateMeta(id, (x) => { x.upload = { status: 'done', at: Date.now(), url: r.url || null }; });
-    return { ok: true, url: r.url || null };
-  } catch (err) {
-    await updateMeta(id, (x) => { x.upload = { status: 'error', at: Date.now(), error: String(err.message || err) }; });
-    return { ok: false, error: String(err.message || err) };
-  }
 }
 
 const NOTIFY = {
@@ -630,6 +607,11 @@ const NOTIFY = {
     meetingTitle: 'זוהתה פגישה · {app}', meetingBody: 'לחצו כדי להקליט ולתמלל.',
     endedTitle: '{app} הפסיק להשתמש במיקרופון', endedBody: 'לחצו כדי לעצור את ההקלטה.' },
 };
+function uiLangFor(s) {
+  if (s.uiLang) return s.uiLang;
+  const l = (app.getLocale() || 'en').slice(0, 2);
+  return ['pt', 'he', 'en'].includes(l) ? l : (l === 'iw' ? 'he' : 'en');
+}
 const liveNotes = new Set(); // keep a reference so clicks still arrive
 
 /* ───────────── meeting detection ───────────── */
