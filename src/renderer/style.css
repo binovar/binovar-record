@@ -22,7 +22,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;width:100%;m
 .bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 18px;flex:none;-webkit-app-region:drag}
 .bar button{-webkit-app-region:no-drag}
 .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.01em}
-.brand img{height:16px}
+.brand img{height:22px}
 .brand span{color:var(--faint);font-weight:500}
 .wc{display:flex;gap:14px;color:var(--faint)}
 .wc button{display:flex;border-radius:6px}.wc button:hover{color:var(--ink)}
